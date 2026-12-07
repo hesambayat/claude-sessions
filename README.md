@@ -9,12 +9,6 @@ and if you make it better, I'd love to see it.
 
 **Try the demo** (made-up sessions, nothing to install): https://hesambayat.github.io/claude-sessions/
 
-![The board: sessions that need you first, then running, then idle](docs/board.png)
-
-It can also search your past conversations and reopen them:
-
-![Search across past sessions](docs/search.png)
-
 ## Getting started
 
 You need a Mac with Apple silicon (M1 or newer) and
@@ -25,10 +19,10 @@ app only shows your sessions; Claude Code is what runs them.
    [latest release](https://github.com/hesambayat/claude-sessions/releases/latest).
 2. **Open the ZIP** (double-click it in Downloads) and drag **Sessions** into your
    **Applications** folder.
-3. **Open Sessions.** The first time, macOS says it can't check the app for malware, because it
-   isn't signed by a registered Apple developer. Click **Done**, then open **System Settings >
-   Privacy & Security**, scroll down, and click **Open Anyway** next to Sessions. You only do
-   this once.
+3. **Open Sessions.** The first time, macOS says "Apple could not verify Sessions is free of
+   malware" and offers **Move to Bin**. Don't: the app is fine, it just isn't signed by a paid
+   Apple developer account. Click **Done**, then open **System Settings > Privacy & Security**,
+   scroll down, and click **Open Anyway** next to "Sessions was blocked". You only do this once.
 
 That's it. Your Claude Code sessions show up in the window, and a small icon in the menu bar
 says when one needs you. Clicking a session brings its Terminal window to the front.
@@ -44,6 +38,14 @@ Good to know:
 
 Something confusing or broken? Please [open an issue](https://github.com/hesambayat/claude-sessions/issues).
 Forks and pull requests are very welcome.
+
+## What it looks like
+
+![The board: sessions that need you first, then running, then idle](docs/board.png)
+
+It can also search your past conversations and reopen them:
+
+![Search across past sessions](docs/search.png)
 
 ## For developers
 
