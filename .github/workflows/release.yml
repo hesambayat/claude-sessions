@@ -1,5 +1,6 @@
 # Builds Sessions.app and attaches it to a GitHub release, when a version tag is pushed:
-#   git tag v0.1.0 && git push origin v0.1.0
+#   git tag v0.2.0 && git push origin v0.2.0
+# The tag must match the version in package.json (the app's version is read from there).
 # The runner is Apple silicon, so the app (and the Node inside it) is for Apple silicon Macs.
 name: Mac app release
 
@@ -18,6 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Tag matches package.json
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - run: node --test
       - run: sh mac/build.sh
       - run: ditto -c -k --keepParent mac/build/Sessions.app Sessions.zip

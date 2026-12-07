@@ -11,6 +11,10 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/server"
 cp "$(swift build -c release --show-bin-path)/SessionsBoard" "$app/Contents/MacOS/"
 cp Info.plist "$app/Contents/"
+# The app's version is package.json's, so a release bumps it in one place.
+version=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' ../package.json)
+plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
+plutil -replace CFBundleVersion -string "$version" "$app/Contents/Info.plist"
 # The app icon (IDLE), drawn by icon.swift at every size macOS asks for, plus the LIVE and
 # IDLE pictures the app switches its Dock icon between.
 tmp=$(mktemp -d)
