@@ -7,6 +7,10 @@ const root = document.documentElement;
 const compact = new URLSearchParams(location.search).has('compact');
 root.classList.toggle('compact', compact);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+// The static demo (GitHub Pages, scripts/build-pages.mjs): no server; ui/static-demo.js answers.
+const STATIC = root.hasAttribute('data-static');
+// Made-up sessions: ?demo=<scene>, or the static demo.
+const DEMO = STATIC || new URLSearchParams(location.search).has('demo');
 const $ = (id) => document.getElementById(id);
 const ui = {
   board: $('board'), led: $('led'), title: $('title'), link: $('link'), summary: $('summary'), clock: $('clock'),
@@ -24,7 +28,7 @@ const ui = {
   respawn: $('respawn'), respawnText: $('respawn-text'), doctor: $('doctor'), doctorText: $('doctor-text'),
 };
 
-export { root, compact, reducedMotion, ui };
+export { root, compact, reducedMotion, ui, STATIC, DEMO };
 
 export const page = {
   latest: null, // the last valid snapshot (app.js)

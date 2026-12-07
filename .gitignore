@@ -6,3 +6,6 @@ node_modules/
 # Mac app build output (mac/build.sh) and the Swift package cache
 mac/build/
 mac/.build/
+
+# The static demo for GitHub Pages (npm run build:pages)
+site/

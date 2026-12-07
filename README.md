@@ -85,6 +85,12 @@ frames drawn as lit dots on it. It has no dependencies.
 Made-up sessions for trying the page in every state: add `?demo=mixed` to the address (also
 `calm`, `one`, `many`, `empty`, `error`).
 
+**Static demo** (no server, for GitHub Pages): `npm run build:pages` writes `site/`, the page
+marked `<html data-static>` with `lib/demo.js` and `lib/search.js` beside it, so the page makes
+its own demo answers (`public/ui/static-demo.js`); actions only say what they would do.
+`.github/workflows/pages.yml` publishes it on every push to main, once Settings > Pages >
+Source is set to GitHub Actions. The same `?demo=<scene>` works there.
+
 ## Code layout
 
 No dependencies: Node's standard library on the server, plain modules in the page.
@@ -107,6 +113,7 @@ public/view/       pure: a session in, the strings a card or search result shows
 public/matrix/     the dot-matrix engine: fonts, layout, and the <dot-text>/<dot-meter> elements
 public/styles/     the look, one file per part, linked in order from index.html
 mac/               the native Mac app (see mac/README.md)
+scripts/           build-pages.mjs: the static demo for GitHub Pages
 test/lib/, test/public/   one test file per module; `npm test` runs them all
 ```
 

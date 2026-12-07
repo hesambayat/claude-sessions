@@ -5,7 +5,7 @@ import { measure } from '../matrix/font.js';
 import { countStates } from '../view/states.js';
 import { setAttribute, setClass, setHidden, setLines, setText } from './dom.js';
 import { renderReadout } from './readout.js';
-import { page, ui } from './state.js';
+import { DEMO, page, ui } from './state.js';
 
 const PANEL_PADDING = 6;
 const HINT = 'Start claude in a terminal and it shows up here.';
@@ -44,7 +44,7 @@ const isStale = () => page.lost || Boolean(page.latest?.error);
 export function renderStatus() {
   const error = page.latest?.error || '';
   const noData = Boolean(error) && page.latest.sessions.length === 0;
-  const demo = new URLSearchParams(location.search).has('demo');
+  const demo = DEMO;
   const tone = page.lost || error ? 'bad' : page.latest ? 'live' : '';
   setClass(ui.led, `led ${tone}`);
   setClass(ui.link, `link ${tone}`);

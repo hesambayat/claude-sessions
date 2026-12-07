@@ -5,7 +5,7 @@
 import { measure } from '../matrix/font.js';
 import { resultView } from '../view/result.js';
 import { allot } from '../view/text.js';
-import { post } from './api.js';
+import { get, post } from './api.js';
 import { copyWidth, idButton, placeCorners, wordButton } from './buttons.js';
 import { dot, el, setText } from './dom.js';
 import { bindField } from './field.js';
@@ -19,13 +19,6 @@ const SEARCH_DELAY_MS = 150; // typing pause before a search goes out
 const MIN_TEXT_FOR_ACTIONS = 140;
 const search = { sequence: 0, timer: 0, data: null, busy: false };
 
-function searchUrl(query) {
-  // The page's own ?demo=<scene> goes along, as with /events.
-  const params = new URLSearchParams(location.search);
-  params.set('q', query);
-  return `/api/search?${params}`;
-}
-
 let renderQuery = () => {};
 
 async function runSearch() {
@@ -34,10 +27,10 @@ async function runSearch() {
   // Only a slow answer says it is busy, so fast typing does not make the line flicker.
   const slow = setTimeout(() => sequence === search.sequence && setText(ui.searchStatus, 'SEARCHING...'), 300);
   try {
-    const response = await fetch(searchUrl(query));
-    const data = await response.json();
+    // The page's own ?demo=<scene> goes along (api.js get), as with /events.
+    const data = await get('/api/search', { q: query });
     if (sequence !== search.sequence) return;
-    if (!response.ok || !Array.isArray(data.results)) throw new Error(data.message || 'search failed');
+    if (!data || data.failed || !Array.isArray(data.results)) throw new Error(data?.message || 'search failed');
     search.data = { ...data, query };
     renderResults();
   } catch {
