@@ -1,6 +1,7 @@
 // The status strip, the hero counts, the clock, and the panels that stand in for the board
 // (the error panel and the empty state).
 
+import { measure } from '../matrix/font.js';
 import { countStates } from '../view/states.js';
 import { setAttribute, setClass, setHidden, setLines, setText } from './dom.js';
 import { renderReadout } from './readout.js';
@@ -9,8 +10,25 @@ import { page, ui } from './state.js';
 const PANEL_PADDING = 6;
 const HINT = 'Start claude in a terminal and it shows up here.';
 
+// Every word a header button can show. Each button is as wide as its widest word, so a
+// changing word (NEW and CLOSE, RESTART and SURE?) never moves the buttons beside it.
+const CONTROL_WORDS = [
+  ['startOpen', ['NEW', 'CLOSE']],
+  ['searchOpen', ['SEARCH', 'CLOSE']],
+  ['respawn', ['RESTART', 'SURE?']],
+];
+const CONTROL_PADDING = 6; // dots each side, as styles/header.css .control
+
+function fixControlWidths() {
+  for (const [name, words] of CONTROL_WORDS) {
+    const text = Math.max(...words.map((word) => measure(word, { font: 'small' })));
+    ui[name].style.width = `calc(var(--u) * ${text + CONTROL_PADDING * 2})`;
+  }
+}
+
 /** Header words and sizes for the board's width. */
 export function fitHeader(narrow) {
+  fixControlWidths();
   setText(ui.title, narrow ? 'SESSIONS' : 'CLAUDE SESSIONS');
   setText(ui.notifyText, narrow ? 'NOTIFY' : 'NOTIFY ME');
   setText(ui.doctorText, narrow ? '!' : '! DOCTOR');

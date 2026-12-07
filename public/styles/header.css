@@ -37,6 +37,7 @@
   flex: none;
   display: flex;
   align-items: flex-start;
+  justify-content: center; /* in a fixed width (ui/header.js), the word stays in the middle */
   margin: calc(var(--u) * -5) 0 calc(var(--u) * -5) auto;
   padding: calc(var(--u) * 5) calc(var(--u) * 6);
   border: 0;
