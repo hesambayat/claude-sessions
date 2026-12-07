@@ -1,5 +1,18 @@
 # claude-sessions
 
+> ### ⚠️ Not maintained: a short and happy life
+>
+> This repo was genuinely useful for one afternoon. I learnt a lot aboit Claude Code sessions. Then I found
+> [cmux](https://cmux.com), and cmux already had everything I needed. All of it. Well, almost.
+>
+> It couldn't search my old sessions. So I did what any reasonable person does after losing to
+> a better tool: I took the one thing it lacked and made it a CLI,
+> **[claude-sessions-cli](https://github.com/hesambayat/claude-sessions-cli)**. That one I
+> use, until I find a better tool for that too. It is probably already out there.
+>
+> This repo stays up as it is: it works today, the app runs, issues will be read with sympathy and
+> not much else. Fork it freely.
+
 I run several Claude Code sessions at once and kept losing track of which one was waiting on me.
 This is a small page that lists my sessions, shows which ones need me, and jumps to the right
 terminal when I click one. That's mostly it.
@@ -67,23 +80,8 @@ npm test
 
 ### Search from any terminal
 
-`claude-sessions` searches every past session from the terminal you are in (cmux, tmux,
-Terminal, anything), with no server or app running:
-
-```sh
-npm link                          # once, from this folder: puts claude-sessions on PATH
-claude-sessions                   # type to search; enter opens, ^f forks, esc quits
-claude-sessions refund rounding   # starts with that query
-claude-sessions --list refund     # plain rows (id, when, title, folder) for scripts
-claude-sessions rm 0badc0de        # move a session's transcript to the Trash (Put Back restores it)
-```
-
-Enter on an ended session resumes it right there (`claude --resume <id>`, in its folder). One
-that is still running is never started twice: it is brought to the front where it runs, as a
-card press does (a background session no terminal shows is attached here). Whether it runs is
-read again at the moment you press Enter. ^F forks (`--fork-session`), which is safe either way.
-`rm` takes a full id or its first 8 characters, refuses one that matches more than one session,
-and never moves a session that is running.
+Search moved to its own tool, a single binary that works in any terminal:
+[claude-sessions-cli](https://github.com/hesambayat/claude-sessions-cli).
 
 The Mac app: `sh mac/build.sh` (needs Xcode or `xcode-select --install`); see
 [mac/README.md](mac/README.md). It carries its own Node. Pushing a `v*` tag builds it and
