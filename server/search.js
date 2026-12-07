@@ -29,6 +29,7 @@ export async function searchAnswer(searchParams, demo) {
         ...result,
         live: Boolean(session),
         attention: session?.attention ?? null, // its state now, as its card shows it
+        background: session?.kind === 'background', // running under the background service
         // An ended background session: it reopens with attach and can be cleared off the list.
         finishedBackground: !session && (demo !== null ? DEMO_FINISHED_BACKGROUND.has(result.sessionId) : Boolean(endedBackgroundId(result.sessionId))),
         memoryBytes: session?.memoryBytes ?? null,

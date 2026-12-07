@@ -96,6 +96,7 @@ frames drawn as lit dots on it. It has no dependencies.
   id, a result can also:
   - FORK: continue it under a new id in a new tmux window (`--resume <id> --fork-session`).
     The original is left as it is.
+  - ☰ (running background sessions): its latest output, without attaching, as on its card.
   - CLEAR (finished background sessions): asks first, then takes it off Claude Code's
     background list (`claude rm <id>`). Its conversation stays, so search still finds it.
 
@@ -112,11 +113,10 @@ frames drawn as lit dots on it. It has no dependencies.
   in its prompt would be sent along. Whether it is on is read from
   `~/.claude/sessions/<pid>.json` (`bridgeSessionId`), a file internal to Claude Code; all
   knowledge of it is in `lib/remote.js`.
-- **Background sessions**: a press on the card shows the session's latest terminal output
-  (`claude logs <id>`, replayed from its raw screen output by `lib/screen.js`) in place of the
-  board, read again every 2 seconds. ATTACH there opens it in a terminal: its pane if one shows
-  it already, else `claude attach <id>` in a new tmux window. So a stray click never attaches.
-  Esc goes back.
+- **Log** (background sessions): the log icon (☰) on the card shows the session's latest
+  terminal output without attaching (`claude logs <id>`, replayed from its raw screen output by
+  `lib/screen.js`) in place of the board, read again every 2 seconds. ATTACH there opens it in a
+  terminal, as a press on its card does. Esc goes back.
 - **Worktree**: a session in a linked git worktree says so beside its branch.
 - **Upkeep of Claude Code**: DOCTOR shows in the header when `claude doctor` reports a problem
   (checked 10 seconds after start, then every 6 hours); a press says what. RESTART shows when
@@ -194,10 +194,10 @@ process, so the tests run them in Node.
   followed. A folder is walked again only when its stamp (the mtimes of it and its subfolders)
   changes, and at least once a minute to catch files that only grew: about 0.3 ms per poll when
   nothing changed, 7 ms to walk a folder of 80 files and 90 MB.
-- **Click** (ATTACH, for a background session) focuses the terminal that holds that pid. In tmux: `tmux switch-client` to the pane,
+- **Click** focuses the terminal that holds that pid. In tmux: `tmux switch-client` to the pane,
   then the Terminal.app tab of the most recently used tmux client is raised. Outside tmux: the
-  Terminal.app tab with that tty is raised. A second Claude process is never started. On
-  ATTACH, a background session that no terminal shows opens in a new tmux window running
+  Terminal.app tab with that tty is raised. A second Claude process is never started. A
+  background session that no terminal shows opens in a new tmux window running
   `claude attach <id>`, which only connects a view to the running process.
 - **Session id**: every card and search result has a small button with the first block of its
   session id; a press copies the whole id to the clipboard (for `claude --resume <id>` and the

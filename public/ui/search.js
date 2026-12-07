@@ -9,6 +9,7 @@ import { get, post } from './api.js';
 import { copyWidth, idButton, placeCorners, wordButton } from './buttons.js';
 import { dot, el, setText } from './dom.js';
 import { bindField } from './field.js';
+import { showLogs } from './logs.js';
 import { say, trackActive } from './readout.js';
 import { page, ui } from './state.js';
 import { defineView, showView, toggleView } from './views.js';
@@ -61,6 +62,14 @@ function actionButtons(result, view) {
       wordButton('FORK', 'fork', `Fork ${name}: continue it under a new id in a new tmux window. The original stays as it is.`, {
         press: () => act('/api/fork', result, `Forking ${name} into a new tmux window...`),
       }),
+    log: () => {
+      const item = wordButton('☰', 'log', `Show the latest output of ${name}, without attaching`, {
+        icon: true,
+        press: () => showLogs({ sessionId: result.sessionId, name }, item.button),
+      });
+      item.button.dataset.hint = `Log: the latest output of ${name}, without attaching`;
+      return item;
+    },
     clear: () =>
       wordButton('CLEAR', 'clear', `Clear ${name} from the background list. Press twice: the first press asks.`, {
         confirm: () => say(`Press CLEAR again to take ${name} off Claude Code's background list. Its conversation is kept.`, { bad: false, mark: '!' }),

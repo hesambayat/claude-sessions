@@ -69,19 +69,21 @@ export function wordWidth(word) {
 /**
  * A small framed button with one word, for a card's or a search result's corner. `press()` runs
  * on a click; with `confirm`, only on a second click (see twoPress), and the first runs
- * `confirm()` to say what will happen. Returns { button, width, disarm }.
+ * `confirm()` to say what will happen. `armed` is what an icon shows between the presses
+ * (the icon itself unless given). Returns { button, width, disarm }.
  */
-export function wordButton(word, className, label, { press, confirm, icon = false, now }) {
+export function wordButton(word, className, label, { press, confirm, icon = false, armed = word, now }) {
   const button = el('button', `corner word ${className}`);
   button.type = 'button';
   button.setAttribute('aria-label', label);
   const text = dot('', { font: 'small', inline: '' }, word);
   button.append(text);
-  // An icon asks without a word, so it keeps its own width; a word widens to fit SURE?.
-  const width = confirm && !icon ? Math.max(wordWidth(word), stopWidth()) : wordWidth(word);
+  // An icon asks with its own mark, so it is as wide as the wider of the two; a word widens
+  // to fit SURE?. Either way the second press finds it where the first left it.
+  const width = !confirm ? wordWidth(word) : icon ? Math.max(wordWidth(word), wordWidth(armed)) : Math.max(wordWidth(word), stopWidth());
   button.style.width = `calc(var(--u) * ${width})`;
   let disarm = () => {};
-  if (confirm) disarm = twoPress(button, text, word, { ask: confirm, act: press, now, ...(icon ? { armed: word } : {}) });
+  if (confirm) disarm = twoPress(button, text, word, { ask: confirm, act: press, now, ...(icon ? { armed } : {}) });
   else {
     button.addEventListener('click', (event) => {
       event.stopPropagation();

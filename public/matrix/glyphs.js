@@ -232,8 +232,10 @@ export const GLYPHS_SMALL = {
   // Card usage marks: a memory chip with its pins, and a drive with its light.
   '▦': '.#.#. ##### #...# ##### .#.#.',
   '🖴': '##### #...# ##### #..## #####',
-  // Card corner icons (ui/cards.js): Remote Control (an antenna), stop (a square).
+  // Corner icons (ui/cards.js, ui/search.js): Remote Control (an antenna), stop (a square),
+  // log (lines of text).
   '📡': '#.#.# .###. ..#.. ..#.. ..#..',
+  '☰': '#### .... ###. .... ####',
   '■': '... ### ### ### ...',
 };
 

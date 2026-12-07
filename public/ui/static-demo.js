@@ -52,6 +52,7 @@ export async function get(path, params = {}) {
           ...result,
           live: Boolean(session),
           attention: session?.attention ?? null,
+          background: session?.kind === 'background',
           finishedBackground: !session && DEMO_FINISHED_BACKGROUND.has(result.sessionId),
           memoryBytes: session?.memoryBytes ?? null,
           diskBytes: session ? (session.diskBytes ?? null) : (disks.get(result.sessionId) ?? null),

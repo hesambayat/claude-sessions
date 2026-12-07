@@ -61,15 +61,12 @@ export function cardView(session, { home = '', now = Date.now() } = {}) {
         .join(', '),
     ),
     sentence(seen && seen[0].toUpperCase() + seen.slice(1)),
-    // A background session's card shows its output: attaching is a step of its own, from there.
-    stoppable
-      ? 'Press to read its latest output; attach to it from there.'
-      : !canFocus
-        ? 'It cannot be opened.'
-        : session.tty
-          ? 'Press to bring its terminal to the front.'
-          : 'Press to open it in a new tmux window.',
-    stoppable && 'Its stop button ends it; the conversation is kept.',
+    !canFocus
+      ? 'It cannot be opened.'
+      : session.tty
+        ? 'Press to bring its terminal to the front.'
+        : 'Press to open it in a new tmux window.',
+    stoppable && 'Its log button shows its latest output without attaching; its stop button ends it, and the conversation is kept.',
     !background && session.remoteUrl && 'Remote Control is on.',
   ]
     .filter(Boolean)
@@ -79,8 +76,8 @@ export function cardView(session, { home = '', now = Date.now() } = {}) {
     state,
     canFocus,
     stoppable,
-    // Its latest output can be read (Claude Code's background service keeps it): a press on
-    // the card shows it, and attaching is a button there, so a stray click attaches nothing.
+    // Its latest output can be read without attaching (Claude Code's background service keeps
+    // it): the log icon on its card.
     hasLogs: stoppable,
     // Remote Control: on (its claude.ai/code page can be opened), or able to be turned on from
     // here (an interactive session in a tmux pane).
@@ -105,10 +102,7 @@ export function cardView(session, { home = '', now = Date.now() } = {}) {
     where: caps(
       // Only a background session can be older, so "old claude" stands in for "background":
       // both would not fit the narrowest card.
-      [
-        stoppable ? (session.tty ? session.location || '' : '') : !canFocus ? '× no terminal' : session.tty ? session.location || '' : 'opens in tmux',
-        older ? 'old claude' : background,
-      ]
+      [!canFocus ? '× no terminal' : session.tty ? session.location || '' : 'opens in tmux', older ? 'old claude' : background]
         .filter(Boolean)
         .join(' · '),
     ),

@@ -70,12 +70,16 @@ function buildCard(sessionId) {
     seen: dot('seen', { font: 'small' }),
     id: idButton('card-id'),
   };
-  // STOP (background sessions): an icon that ends the session on its second press.
+  // STOP (background sessions): an icon that turns into ? on the first press and ends the
+  // session on the second.
   parts.stop = wordButton('■', 'stop', '', {
     icon: true,
+    armed: '?',
     confirm: () => say(`Press the stop button again to end ${card.session.name}. Its conversation is kept.`, { bad: false, mark: '!' }),
     press: () => stopSession(card),
   });
+  // LOG: a background session's latest output, in place of the board, without attaching (ui/logs.js).
+  parts.log = wordButton('☰', 'log', '', { icon: true, press: () => showLogs(card.session, parts.log.button) });
   // REMOTE: turns Remote Control on in an interactive session in tmux, on the second press.
   parts.remote = wordButton('📡', 'remote', '', {
     icon: true,
@@ -84,7 +88,7 @@ function buildCard(sessionId) {
       say(`Press the Remote Control button again to type /remote-control into ${card.session.name}. Only while it is idle; a draft in its prompt would be sent with it.`, { bad: false, mark: '!' }),
     press: () => remoteControl(card),
   });
-  slot.append(node, parts.id.button, parts.remote.button, parts.stop.button);
+  slot.append(node, parts.id.button, parts.remote.button, parts.log.button, parts.stop.button);
   parts.meter.setAttribute('scale', '3');
   parts.meter.setAttribute('aria-hidden', 'true'); // the button's label already says the number
   const value = el('span', 'ctx-value');
@@ -101,9 +105,7 @@ function buildCard(sessionId) {
     parts.stateText.toggleAttribute('active', active);
   });
   node.addEventListener('click', () => {
-    // A background session: its output, in place of the board; ATTACH there opens it (ui/logs.js).
-    if (card.view.hasLogs) showLogs(card.session, node);
-    else if (card.view.canFocus) focusSession(card);
+    if (card.view.canFocus) focusSession(card);
     else say(`No terminal to open: ${card.session.name} has none.`);
   });
   card.disarmStop = parts.stop.disarm;
@@ -117,9 +119,12 @@ function patchCard(card, session, view) {
   card.session = session;
   card.view = view;
   setClass(node, `card ${view.state}`);
-  setAttribute(node, 'aria-disabled', String(!view.canFocus && !view.hasLogs));
+  setAttribute(node, 'aria-disabled', String(!view.canFocus));
   setAttribute(node, 'aria-label', view.label);
   setHidden(parts.stop.button, !view.stoppable);
+  setHidden(parts.log.button, !view.hasLogs);
+  setAttribute(parts.log.button, 'aria-label', `Show the latest output of ${session.name}, without attaching`);
+  parts.log.button.dataset.hint = `Log: the latest output of ${session.name}, without attaching`;
   setAttribute(parts.stop.button, 'aria-label', `Stop ${session.name}. Press twice: the first press asks.`);
   parts.stop.button.dataset.hint = `Stop: ends ${session.name}, its conversation is kept · press twice`;
   setHidden(parts.remote.button, !view.remotable);
@@ -135,10 +140,11 @@ function patchCard(card, session, view) {
       : `Turn Remote Control on in ${session.name}: types /remote-control into it, to follow it from claude.ai/code or the Claude app. Press twice: the first press asks.`,
   );
   parts.id.show(session.sessionId, view.shortId, session.name);
-  // The stop icon sits in the corner, 3 dots in from the card's edge; the remote icon and then
-  // the id button sit 2 dots apart left of it, or the id in the corner alone.
+  // The stop icon sits in the corner, 3 dots in from the card's edge; the log and remote icons
+  // and then the id button sit 2 dots apart left of it, or the id in the corner alone.
   const cornersWidth = placeCorners([
     ...(view.stoppable ? [parts.stop] : []),
+    ...(view.hasLogs ? [parts.log] : []),
     ...(view.remotable ? [parts.remote] : []),
     { button: parts.id.button, width: copyWidth(view.shortId) },
   ]);

@@ -12,9 +12,12 @@ import { ago, caps, fold, shortId, shortPath } from './text.js';
 // still be live, or have ended and open again with --resume.
 // What a search result can do besides opening, left of its id button, in that order:
 // - fork: continue it under a new id in a new tmux window; the original stays as it was;
-// - clear: take a finished background session off Claude Code's list (asks first).
+// - clear: take a finished background session off Claude Code's list (asks first);
+// - log: a running background session's latest output, without attaching (as on its card).
 export function resultActions(result) {
-  return result.finishedBackground ? ['clear', 'fork'] : ['fork'];
+  if (result.finishedBackground) return ['clear', 'fork'];
+  if (result.live && result.background) return ['log', 'fork'];
+  return ['fork'];
 }
 
 export function resultView(result, { home = '', now = Date.now() } = {}) {
