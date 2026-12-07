@@ -70,7 +70,7 @@ test('logLines keeps the last lines, without trailing blanks or control characte
   assert.equal(lines.at(-1), 'line 299');
 });
 
-test('doctorConcerns keeps failing checks and nothing from a clean report', () => {
+test('doctorConcerns: nothing when doctor finds no issues, else the failing lines', () => {
   const report = [
     'Claude Code doctor',
     'Running: native (2.1.337)',
@@ -79,7 +79,9 @@ test('doctorConcerns keeps failing checks and nothing from a clean report', () =
     '- API (api.anthropic.com): answered HTTP 200 in 129 ms',
     'No installation issues found.',
   ].join('\n');
-  assert.deepEqual(doctorConcerns(report), ['Last update attempt: failed (install_failed) — 2026-12-07']);
+  // A past failed update in a report that finds no issues is history, not a concern.
+  assert.deepEqual(doctorConcerns(report), []);
+  assert.deepEqual(doctorConcerns(report.replace('No installation issues found.', 'Found 1 issue')), ['Last update attempt: failed (install_failed) — 2026-12-07']);
   assert.deepEqual(doctorConcerns('No installation issues found.'), []);
   assert.deepEqual(doctorConcerns('- Warning: ripgrep is missing'), ['Warning: ripgrep is missing']);
 });
