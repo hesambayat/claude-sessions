@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Sessions</string>
+  <key>CFBundleDisplayName</key><string>Sessions</string>
+  <key>CFBundleIdentifier</key><string>io.github.claude-sessions.board</string>
+  <key>CFBundleExecutable</key><string>SessionsBoard</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <!-- The page and its live feed come from the bundled server on 127.0.0.1 over http. -->
+    <key>NSAllowsLocalNetworking</key><true/>
+  </dict>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>Sessions brings the terminal tab of the session you click to the front.</string>
+  <!-- Notifications stay on screen until dismissed (macOS "Persistent"), unless changed in System Settings. -->
+  <key>NSUserNotificationAlertStyle</key>
+  <string>alert</string>
+</dict>
+</plist>

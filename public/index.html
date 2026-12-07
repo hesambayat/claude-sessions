@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Claude sessions</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="board.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="board">
+  <header class="strip">
+    <span id="led" class="led" aria-hidden="true"></span>
+    <h1 aria-label="Claude sessions"><dot-text id="title" inline font="small">CLAUDE SESSIONS</dot-text></h1>
+    <dot-text id="link" class="link" inline font="small">CONNECTING</dot-text>
+    <dot-text id="summary" class="summary" font="small" align="end"></dot-text>
+    <dot-text id="clock" class="clock" inline font="small"></dot-text>
+    <button id="search-open" class="control" type="button" aria-expanded="false" aria-controls="search"
+      aria-label="Search all sessions, ended ones too (shortcut: /)">
+      <dot-text id="search-open-text" inline font="small">SEARCH</dot-text>
+    </button>
+    <button id="notify" class="control" type="button" hidden aria-label="Notify me when a session needs me">
+      <dot-text id="notify-text" inline font="small">NOTIFY ME</dot-text>
+    </button>
+  </header>
+  <div class="rule" aria-hidden="true"></div>
+
+  <section id="hero" class="hero" aria-label="Summary" hidden>
+    <div class="hero-main">
+      <dot-text id="needs-count" class="numeral" inline scale="5">0</dot-text>
+      <div class="hero-label">
+        <dot-text id="needs-label" inline font="small" scale="2">NEED YOU</dot-text>
+        <dot-text id="needs-note" class="note" inline font="small"></dot-text>
+      </div>
+    </div>
+    <div class="stat">
+      <dot-text inline font="small">RUNNING</dot-text>
+      <dot-text id="running-count" class="count" inline scale="3">0</dot-text>
+    </div>
+    <div class="stat">
+      <dot-text inline font="small">IDLE</dot-text>
+      <dot-text id="idle-count" class="count" inline scale="3">0</dot-text>
+    </div>
+  </section>
+
+  <!-- Search: replaces the board while open. The real input is invisible and covers the
+       field; what it holds is drawn in dots beside it. -->
+  <section id="search" class="search" aria-label="Search sessions" hidden>
+    <label class="field">
+      <dot-text class="prompt" inline aria-hidden="true">&gt;</dot-text>
+      <dot-text id="search-text" class="query" fit="clip-start" aria-hidden="true"></dot-text>
+      <input id="search-input" type="search" autocomplete="off" spellcheck="false" maxlength="200"
+        aria-label="Search all sessions" aria-describedby="search-status">
+    </label>
+    <dot-text id="search-status" class="search-status" font="small" role="status"></dot-text>
+    <div id="results" class="results" role="list"></div>
+  </section>
+
+  <div id="problem" class="panel problem" role="alert" hidden></div>
+
+  <main id="sessions"></main>
+
+  <div id="empty" class="empty" hidden>
+    <dot-text class="empty-mark" inline scale="3">○</dot-text>
+    <div class="empty-text">
+      <dot-text inline font="small" scale="2">NO SESSIONS</dot-text>
+      <dot-text inline font="small" scale="2">RUNNING</dot-text>
+      <div id="empty-hint" class="lines"></div>
+    </div>
+  </div>
+</div>
+
+<!-- The readout line: the full details of the card under the pointer or the keyboard, and
+     the result of a click. Fixed to the bottom; the board keeps that much room free. -->
+<footer id="readout" class="readout">
+  <div id="readout-card" class="readout-body" aria-hidden="true"></div>
+  <div id="notice" class="readout-body" role="status" hidden></div>
+</footer>
+<noscript><p class="noscript">This page needs JavaScript to show your Claude sessions.</p></noscript>
+</body>
+</html>

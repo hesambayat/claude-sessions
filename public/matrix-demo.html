@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dot matrix specimen</title>
+<style>
+  /* Every length on this page is a whole multiple of the pitch, so every box starts on the
+     dot grid and the canvases line up with the unlit dots painted behind them. */
+  :root {
+    --pitch: 3;
+    --u: calc(var(--pitch) * 1px);
+    --dot-fill: 0.72;
+    --dot-glow: 0.35;
+    --screen: #0b0c0e;
+    --unlit: #1d2024;
+    --lit: #ecebe4;
+    --dim: #8b8d86;
+    --amber: #ffb000;
+    --green: #5fd38a;
+    --red: #ff5d52;
+  }
+  html { background: var(--screen); }
+  body {
+    margin: 0;
+    padding: calc(var(--u) * 8);
+    min-height: 100vh;
+    box-sizing: border-box;
+    color: var(--lit);
+    background-color: var(--screen);
+    background-image: radial-gradient(circle at center,
+      var(--unlit) 0 calc(var(--u) * var(--dot-fill) / 2),
+      transparent calc(var(--u) * var(--dot-fill) / 2 + 0.5px));
+    background-size: var(--u) var(--u);
+  }
+  section { margin-bottom: calc(var(--u) * 12); }
+  h2 { margin: 0 0 calc(var(--u) * 4); color: var(--dim); font: inherit; }
+  .stack > * + * { margin-top: calc(var(--u) * 3); }
+  .glyphs { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 5) calc(var(--u) * 4); }
+  .narrow { width: calc(var(--u) * 80); }
+  .wide { width: calc(var(--u) * 160); }
+  .amber { color: var(--amber); }
+  .green { color: var(--green); }
+  .red { color: var(--red); }
+  .dim { color: var(--dim); }
+  .row { display: flex; gap: calc(var(--u) * 4); align-items: flex-start; }
+  .row > .label { width: calc(var(--u) * 64); flex: none; }
+  .inline-run { display: flex; gap: calc(var(--u) * 6); }
+  .row > .grow { width: calc(var(--u) * 120); flex: none; }
+  .controls { position: fixed; bottom: 0; right: 0; padding: 6px 10px; background: #000c; color: #aaa; font: 12px system-ui, sans-serif; }
+  .controls input { vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <label>pitch <input id="pitch" type="range" min="2" max="8" value="3" autocomplete="off"> <span id="pitch-value">3</span></label>
+  <label>glow <input id="glow" type="range" min="0" max="1" step="0.05" value="0.35" autocomplete="off"></label>
+  <span id="timing"></span>
+</div>
+
+<section class="stack">
+  <h2><dot-text font="small">Sentences</dot-text></h2>
+  <dot-text>The quick brown fox jumps over 0123456789 ~/Projects/web-console feat/fix-12 [51%]</dot-text>
+  <dot-text scale="2">The quick brown fox jumps over 0123456789 ~/Projects/web-console feat/fix-12 [51%]</dot-text>
+  <dot-text font="small">FABLE-5-2 · 51% · 202K TOKENS · ACTIVE 3M AGO</dot-text>
+  <dot-text font="small" fit="none">OPUS-5-5 · MEDIUM · XHIGH · HAIKU · TMUX WORK:2.0 · 41% 412K · ACTIVE 3M AGO · NOTIFY ME · PERMISSION PROMPT · 0123456789</dot-text>
+  <dot-text font="small" scale="2" fit="none" class="amber">OPUS-5-5 · MEDIUM · XHIGH · HAIKU · TMUX WORK:2.0 · 41% 412K · ACTIVE 3M AGO</dot-text>
+  <dot-text font="small" scale="2" fit="none" class="amber">NOTIFY ME · PERMISSION PROMPT · 0123456789 → ← ✓ × ⎇</dot-text>
+  <dot-text>going quickly: jumpy pages, equip a gypsy, 100% of 2048, O0o Q</dot-text>
+  <dot-text>Look-alikes: 0O 1lI 5S 8B 2Z 6G rn m cl d  ⎇ main ✓ done × failed → next</dot-text>
+  <dot-text font="small">Look-alikes: 0O 1I 5S 8B 2Z 0D UV KR  ⎇ main ✓ done × failed → next</dot-text>
+</section>
+
+<section class="stack">
+  <h2><dot-text font="small">Small font pairs that must not be confused, scale 1 and 2</dot-text></h2>
+  <dot-text font="small">HM HW HK HN MN MW UV VY 0O 0D OD OQ 08 0U 56 59 68 89 38 5S 2Z 8B 1I 1L IL %X KX CG EF PR UO BD</dot-text>
+  <dot-text font="small" scale="2">HM HW HK HN MN MW UV VY 0O 0D OD OQ 08 0U 56 59</dot-text>
+  <dot-text font="small" scale="2">68 89 38 5S 2Z 8B 1I 1L IL %X KX CG EF PR UO BD</dot-text>
+  <dot-text font="small" scale="2">HIGH NIGH MEDIUM 3M 3N 41% 41X WORK NORK → 3 ← E</dot-text>
+</section>
+
+<section class="stack">
+  <h2><dot-text font="small">Hero digits, 5x7 at scale 4 and 6</dot-text></h2>
+  <dot-text scale="4" fit="none">0123456789 0O8</dot-text>
+  <dot-text scale="6" fit="none">0123456789</dot-text>
+  <dot-text scale="6" fit="none" class="amber">100% 80 0O</dot-text>
+</section>
+
+<section>
+  <h2><dot-text font="small">5x7 every glyph, scale 1</dot-text></h2>
+  <div class="glyphs" data-glyphs="5x7" data-scale="1"></div>
+</section>
+<section>
+  <h2><dot-text font="small">5x7 every glyph, scale 2</dot-text></h2>
+  <div class="glyphs" data-glyphs="5x7" data-scale="2"></div>
+</section>
+<section>
+  <h2><dot-text font="small">Small (proportional, 5 rows) every glyph, scale 1, 2 and 3</dot-text></h2>
+  <div class="glyphs" data-glyphs="small" data-scale="1"></div>
+  <div style="height: calc(var(--u) * 6)"></div>
+  <div class="glyphs" data-glyphs="small" data-scale="2"></div>
+  <div style="height: calc(var(--u) * 6)"></div>
+  <div class="glyphs" data-glyphs="small" data-scale="3"></div>
+</section>
+
+<section class="stack">
+  <h2><dot-text font="small">Fit modes in a box 80 dots wide (hover the marquee)</dot-text></h2>
+  <div class="row"><dot-text class="label dim" font="small">clip</dot-text>
+    <div class="narrow"><dot-text fit="clip">~/Projects/web-console/src/components</dot-text></div></div>
+  <div class="row"><dot-text class="label dim" font="small">clip-start</dot-text>
+    <div class="narrow"><dot-text fit="clip-start">~/Projects/web-console/src/components</dot-text></div></div>
+  <div class="row"><dot-text class="label dim" font="small">none</dot-text>
+    <div class="narrow"><dot-text fit="none">~/Projects/web-console/src/components</dot-text></div></div>
+  <div class="row"><dot-text class="label dim" font="small">marquee idle</dot-text>
+    <div class="narrow"><dot-text fit="marquee">~/Projects/web-console/src/components</dot-text></div></div>
+  <div class="row"><dot-text class="label dim" font="small">marquee active</dot-text>
+    <div class="narrow"><dot-text fit="marquee" active class="green">~/Projects/web-console/src/components</dot-text></div></div>
+  <div class="row"><dot-text class="label dim" font="small">marquee hover</dot-text>
+    <div class="narrow"><dot-text fit="marquee" data-hover>~/Projects/web-console/src/components</dot-text></div></div>
+  <div class="row"><dot-text class="label dim" font="small">tiny boxes</dot-text>
+    <div style="width: calc(var(--u) * 12)"><dot-text>Hello</dot-text></div>
+    <div style="width: calc(var(--u) * 6)"><dot-text>Hello</dot-text></div>
+    <div style="width: calc(var(--u) * 3)"><dot-text>Hello</dot-text></div>
+    <div style="width: calc(var(--u) * 12)"><dot-text font="small">Hello</dot-text></div></div>
+  <div class="row"><dot-text class="label dim" font="small">truncated?</dot-text>
+    <div class="grow"><dot-text id="truncation-report" font="small"></dot-text></div></div>
+</section>
+
+<section class="stack">
+  <h2><dot-text font="small">Align in a box 80 dots wide, inline, tofu</dot-text></h2>
+  <div class="row"><dot-text class="label dim" font="small">start</dot-text><div class="narrow"><dot-text align="start">51%</dot-text></div></div>
+  <div class="row"><dot-text class="label dim" font="small">center</dot-text><div class="narrow"><dot-text align="center">51%</dot-text></div></div>
+  <div class="row"><dot-text class="label dim" font="small">end</dot-text><div class="narrow"><dot-text align="end">51%</dot-text></div></div>
+  <div class="row"><dot-text class="label dim" font="small">inline</dot-text>
+    <div class="inline-run"><dot-text inline class="amber">● needs you</dot-text><dot-text inline class="green">▶ running</dot-text><dot-text inline class="dim">○ idle</dot-text><dot-text inline id="tone-flip" class="red">tone flips by class</dot-text></div></div>
+  <div class="row"><dot-text class="label dim" font="small">meter-off flips</dot-text>
+    <div class="grow"><dot-meter id="off-flip" value="40" scale="2" aria-label="off colour demo"></dot-meter></div></div>
+  <div class="row"><dot-text class="label dim" font="small">tofu</dot-text>
+    <div class="narrow"><dot-text>caf&eacute; &#x1F600; &yen;</dot-text></div>
+    <div class="narrow"><dot-text font="small">caf&eacute; {x} &yen;</dot-text></div></div>
+</section>
+
+<section class="stack">
+  <h2><dot-text font="small">Mascot: each state's two frames, then animated, at scale 1, 2 and 4</dot-text></h2>
+  <div id="mascots" class="stack"></div>
+</section>
+
+<section class="stack">
+  <h2><dot-text font="small">Meters at 0 1 50 99 100</dot-text></h2>
+  <div id="meters" class="stack"></div>
+</section>
+
+<script type="module">
+  import { FONTS, layout } from './matrix.js';
+
+  for (const holder of document.querySelectorAll('[data-glyphs]')) {
+    const font = holder.dataset.glyphs;
+    for (const char of Object.keys(FONTS[font].glyphs)) {
+      if (char === ' ') continue;
+      const cell = document.createElement('dot-text');
+      cell.setAttribute('inline', '');
+      cell.setAttribute('font', font);
+      cell.setAttribute('scale', holder.dataset.scale);
+      cell.textContent = char;
+      cell.title = char;
+      holder.append(cell);
+    }
+  }
+
+  // The card's mascot (view.js STATES): frames side by side, then one that steps like a card's.
+  const mascots = document.getElementById('mascots');
+  const sprite = (text, scale, tone) => {
+    const cell = document.createElement('dot-text');
+    cell.setAttribute('inline', '');
+    cell.setAttribute('font', 'mascot');
+    cell.setAttribute('scale', String(scale));
+    cell.className = tone;
+    cell.textContent = text;
+    return cell;
+  };
+  const animated = [];
+  for (const [state, frames, tone] of [
+    ['IDLE', ['\uE000', '\uE001'], 'dim'],
+    ['RUNNING', ['\uE010', '\uE011'], 'green'],
+    ['NEEDS YOU', ['\uE020', '\uE021'], 'amber'],
+  ]) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const name = document.createElement('dot-text');
+    name.className = 'label dim';
+    name.setAttribute('font', 'small');
+    name.textContent = state;
+    const run = document.createElement('div');
+    run.className = 'inline-run';
+    for (const scale of [1, 2, 4]) {
+      for (const frame of frames) run.append(sprite(frame, scale, tone));
+      const live = sprite(frames[0], scale, tone);
+      animated.push([live, frames]);
+      run.append(live);
+    }
+    row.append(name, run);
+    mascots.append(row);
+  }
+  let mascotFrame = 0;
+  setInterval(() => {
+    mascotFrame = 1 - mascotFrame;
+    for (const [node, frames] of animated) node.textContent = frames[mascotFrame];
+  }, 700);
+
+  const meters = document.getElementById('meters');
+  const meterRow = (label, attributes, tone = '') => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const name = document.createElement('dot-text');
+    name.className = 'label dim';
+    name.setAttribute('font', 'small');
+    name.textContent = label;
+    const box = document.createElement('div');
+    box.className = 'grow';
+    const meter = document.createElement('dot-meter');
+    meter.className = tone;
+    meter.setAttribute('aria-label', label);
+    for (const [key, value] of Object.entries(attributes)) meter.setAttribute(key, value);
+    box.append(meter);
+    row.append(name, box);
+    meters.append(row);
+  };
+  for (const value of [0, 1, 50, 99, 100]) meterRow(`${value}% fill width`, { value });
+  for (const value of [0, 1, 50, 99, 100]) meterRow(`${value}% scale 2`, { value, scale: 2 }, 'amber');
+  for (const value of [0, 1, 50, 99, 100]) meterRow(`${value}% 10 cells`, { value, cells: 10, scale: 3 }, 'green');
+  for (const value of [0, 1, 50, 99, 100]) meterRow(`${value}% 20 cells`, { value, cells: 20 }, 'red');
+
+  for (const element of document.querySelectorAll('[data-hover]')) {
+    element.addEventListener('pointerenter', () => element.setAttribute('active', ''));
+    element.addEventListener('pointerleave', () => element.removeAttribute('active'));
+  }
+
+  // A class change alone must repaint the text: no attribute or text changes here.
+  const flip = document.getElementById('tone-flip');
+  setInterval(() => flip.classList.toggle('red'), 1500);
+
+  // A custom property change alone must repaint too (needs transition-behavior support).
+  const offFlip = document.getElementById('off-flip');
+  setInterval(() => {
+    offFlip.style.setProperty('--meter-off', offFlip.style.getPropertyValue('--meter-off') ? '' : '#5a1f1b');
+  }, 1500);
+
+  // Shows the truncated property and the dot-truncated event working.
+  const report = document.getElementById('truncation-report');
+  let events = 0;
+  const describe = () => {
+    const all = [...document.querySelectorAll('dot-text')];
+    report.textContent = `${all.filter((element) => element.truncated).length} of ${all.length} truncated, ${events} events`;
+  };
+  document.addEventListener('dot-truncated', () => {
+    events += 1;
+    describe();
+  });
+  describe();
+
+  const redrawAll = () => document.querySelectorAll('dot-text, dot-meter').forEach((element) => element.redraw());
+  document.getElementById('pitch').addEventListener('input', (event) => {
+    document.documentElement.style.setProperty('--pitch', event.target.value);
+    document.getElementById('pitch-value').textContent = event.target.value;
+    redrawAll(); // a custom property changing is not observable, so the page says so
+  });
+  document.getElementById('glow').addEventListener('input', (event) => {
+    document.documentElement.style.setProperty('--dot-glow', event.target.value);
+    redrawAll();
+  });
+
+  // Cost of the worst case the dashboard expects: 150 elements of ~4,000 lit dots each, all
+  // repainted in one frame. Run `await benchmark()` in the console; the result also shows
+  // in the corner. It times the engine's own frame, between two callbacks placed around it.
+  window.benchmark = async () => {
+    const stage = document.createElement('div');
+    stage.style.cssText = 'position: absolute; top: 0; left: 0; width: 2400px; opacity: 0.01; pointer-events: none;';
+    for (let index = 0; index < 150; index += 1) {
+      const line = document.createElement('dot-text');
+      line.textContent = '█'.repeat(115); // 35 lit dots per glyph
+      stage.append(line);
+    }
+    document.body.append(stage);
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    // A running marquee keeps the engine's frame permanently booked, which would put it
+    // ahead of the "before" callback below; pause them while timing.
+    const scrolling = [...document.querySelectorAll('dot-text[active]')];
+    scrolling.forEach((element) => element.removeAttribute('active'));
+    await frame();
+    await frame();
+    const times = [];
+    for (let pass = 0; pass < 6; pass += 1) {
+      await frame();
+      // Registered before the engine asks for its frame, so it runs just before the engine...
+      const before = new Promise((resolve) => requestAnimationFrame(() => resolve(performance.now())));
+      stage.style.color = `rgb(236 235 ${200 + pass})`; // a new colour forces every element to repaint
+      stage.querySelectorAll('dot-text').forEach((element) => element.redraw());
+      // ...and this one just after it, in the same frame.
+      const after = new Promise((resolve) => requestAnimationFrame(() => resolve(performance.now())));
+      times.push((await after) - (await before));
+    }
+    stage.remove();
+    scrolling.forEach((element) => element.setAttribute('active', ''));
+    const result = times.map((time) => time.toFixed(1)).join(' ');
+    document.getElementById('timing').textContent = `150 x ${layout('█'.repeat(115)).lit.length / 2} dots, ms per frame: ${result}`;
+    return times;
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "claude-sessions",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local dashboard that shows every Claude Code session and focuses its terminal on click.",
+  "license": "MIT",
+  "type": "module",
+  "os": ["darwin"],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": ["claude", "claude-code", "dashboard", "tmux", "macos"],
+  "scripts": {
+    "start": "node server.js",
+    "demo": "echo \"Open http://127.0.0.1:${CS_PORT:-4317}/?demo=mixed\" && node server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --test"
+  }
+}

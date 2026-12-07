@@ -1,0 +1,175 @@
+# claude-sessions
+
+A local dashboard for every Claude Code session on your Mac, drawn as a dot-matrix departure
+board. Sessions that need you come first, then running, then idle, each most recently active
+first. Clicking a card brings that session's terminal to the front. Search finds any session
+that left a transcript, ended ones too, and opens it again.
+
+![The board with demo data](docs/board.png)
+
+There is also a small native Mac app around the same page, with a menu bar item and native
+notifications: see [mac/README.md](mac/README.md).
+
+## Requirements
+
+- macOS (window raising uses Terminal.app and AppleScript).
+- Node 20 or newer. No dependencies to install.
+- Claude Code with `claude agents --json` (tested with 2.1.337), on `PATH`.
+- Optional: tmux, to switch to a session's pane and to open ended sessions again.
+
+## Run
+
+```sh
+npm start        # then open http://127.0.0.1:4317
+npm run demo     # the same, with made-up sessions at http://127.0.0.1:4317/?demo=mixed
+npm test
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CS_PORT` | `4317` | Port on 127.0.0.1 |
+| `CS_POLL_MS` | `3000` | How often sessions are re-read (minimum 1000) |
+| `CS_CLAUDE_BIN` | `claude` | Path to the Claude Code CLI |
+| `CS_TMUX_BIN` | `tmux` | Path to tmux |
+| `CS_PROJECTS_DIR` | `~/.claude/projects` | Where Claude Code keeps session transcripts |
+| `CS_PUBLIC_DIR` | `public` | Folder the page is served from |
+| `CS_STATUS_DIR` | `~/.claude-sessions/status` | Where the status line script writes context usage |
+
+## The page
+
+The page in `public/` is a dot-matrix billboard: one page-wide grid of dots, with all text and
+frames drawn as lit dots on it. It has no dependencies.
+
+- `matrix.js`, `fonts.js`: the rendering engine. Two web components, `<dot-text>` and
+  `<dot-meter>`, and two bitmap fonts (`5x7`, and a proportional 5-row `small` caps font).
+  `matrix-demo.html` shows every glyph.
+- `view.js`: turns a session into the lines a card shows. `app.js`: live updates and layout in
+  whole dots. `board.css`: the look.
+- Each card's state line starts with a small dot-matrix mascot: asleep with a drifting z when
+  idle, stepping and bobbing beside a twinkle while running, waving with a "!" when the session
+  needs you. Its frames are drawings in `fonts.js` (`GLYPHS_MASCOT`); with reduced motion it
+  holds still.
+- Hovering or focusing a card shows its full name, folder and branch on the line at the bottom.
+- **Search** (the SEARCH button, or `/`): type to search every session's conversation. A match
+  in the title or session id ranks first; then newest first, with the latest match. A session
+  that is still open says what it is doing (needs you, running, idle) in its card's colour;
+  pressing it brings its terminal to the front. An ended one opens again in a new tmux window.
+  Each result shows its memory and disk use, when it was last active, and its id. Esc closes
+  search.
+
+![Search with demo data](docs/search.png)
+
+Made-up sessions for trying the page in every state: add `?demo=mixed` to the address (also
+`calm`, `one`, `many`, `empty`, `error`).
+
+## How it works
+
+- **State** comes from `claude agents --json --all`, polled while a page is open. That command
+  is a research preview, so its fields may change between Claude Code versions. All knowledge of
+  its shape is in `normalizeAgent` in `lib/sessions.js`. `--all` also lists finished background
+  sessions (no process, state `done`); the board leaves those out, and search finds them.
+- **Location** is derived on every poll: the session's `pid` gives its tty (`ps`), and a tty that
+  belongs to a tmux pane gives the pane (`tmux list-panes -a`). A background session's own tty
+  belongs to Claude Code's background service and no window shows it, so its location is instead
+  the terminal running `claude attach <id or name>` on it (from `ps -A -o tty=,command=`), when
+  one is open and its target names no other live session.
+- **Branch** is read live with `git branch --show-current` in the session's folder.
+- **Model, effort, context size and last activity** come from the end of the session's
+  transcript in `~/.claude/projects/<project>/<session-id>.jsonl`. Only metadata is read, never
+  message text, and a file is re-read only when it changed. That format is internal to Claude
+  Code and may change; all knowledge of it is in `readTranscriptTail` in `lib/sessions.js`.
+  Context size is the token count of the latest model turn. The transcript does not say how
+  large the model's window is, so the percentage comes from the status line (see below).
+- **Memory** is the resident memory (RSS) of the session's whole process tree: its `pid` plus
+  every descendant (MCP servers, shells, tool processes). One `ps -A` call per poll lists every
+  process, with the terminal and memory of each, whatever the number of sessions (about 20 ms on
+  a test machine). Shared pages are counted once per process, so the sum can be more than the
+  memory actually in use.
+- **Disk** is the space on disk (allocated blocks, as `du` counts them) of the session's
+  transcript plus the folder of the same name beside it, which holds subagent transcripts and
+  saved tool results. Only file sizes are read, never contents, and symbolic links are not
+  followed. A folder is walked again only when its stamp (the mtimes of it and its subfolders)
+  changes, and at least once a minute to catch files that only grew: about 0.3 ms per poll when
+  nothing changed, 7 ms to walk a folder of 80 files and 90 MB.
+- **Click** focuses the terminal that holds that pid. In tmux: `tmux switch-client` to the pane,
+  then the Terminal.app tab of the most recently used tmux client is raised. Outside tmux: the
+  Terminal.app tab with that tty is raised. A second Claude process is never started. A
+  background session that no terminal shows opens in a new tmux window running
+  `claude attach <id>`, which only connects a view to the running process.
+- **Session id**: every card and search result has a small button with the first block of its
+  session id; a press copies the whole id to the clipboard (for `claude --resume <id>` and the
+  like). On a card it sits in the bottom-right corner, left of STOP when there is one.
+- **Stop** (background sessions only): the STOP button in the card's corner asks first, and a
+  second press within 4 seconds runs `claude stop <id>`. The conversation is kept; search finds
+  it. While a card shows STOP, its last line (when it was active) is left blank.
+- **Search** reads every top-level transcript in `~/.claude/projects` once and keeps, in memory,
+  only the words of each conversation: your prompts and Claude's replies. Tool calls and their
+  output, thinking, attachments, subagents and injected context are left out. The index is
+  built in the background when the server starts; afterwards only what was added to a file is
+  read. The query is one phrase, matched in any case against those words and the session's
+  title, id, folder and branch. All knowledge of the format is in
+  `readTranscript` in `lib/sessions.js`.
+- **Resume** opens a new window in the tmux session of the most recently used tmux client, in the
+  session's folder, running `claude --resume <session-id>` directly (no shell), then switches to
+  it and raises Terminal.app as a click on a card does. A finished background session (listed by
+  `claude agents --all` as `done`) is opened with `claude attach <id>` instead, as `claude stop`
+  says to.
+
+Invariants:
+- A card may only point at a terminal that shows that very session: the tty of its own live pid,
+  or for a background session the tty of a `claude attach` naming it and no other. The page sends
+  only a session id; pid, tty and pane always come from the server's own fresh reading.
+- `claude stop` runs only for a session the server itself just saw live and in the background.
+- `claude --resume` is started only for a session with no live process, checked against a fresh
+  poll; a session that is still running is only brought to the front. For 30 seconds after a
+  window is opened for a session (resume or attach), no second one is opened for it, so a double
+  click cannot make two.
+- The search query is only compared with text. Folder, session id and command come from the
+  server's own index of transcripts, never from the page.
+
+## Context percent
+
+The percentage needs the size of the session's context window, which only Claude Code knows. It
+passes that to the status line script on stdin, so the script hands it on. Add this to
+`~/.claude/statusline-command.sh`, right after the line `input=$(cat)` (needs `jq`):
+
+```bash
+# --- Share context usage with the claude-sessions dashboard ---
+# Writes one small file per session; the dashboard reads the percentage from it.
+status_dir="$HOME/.claude-sessions/status"
+sid=$(echo "$input" | jq -r '.session_id // ""')
+if [[ "$sid" =~ ^[A-Za-z0-9_-]+$ ]] && mkdir -p "$status_dir" 2>/dev/null; then
+  echo "$input" | jq -c '{session_id, context_window}' > "$status_dir/$sid.json.tmp" 2>/dev/null \
+    && mv -f "$status_dir/$sid.json.tmp" "$status_dir/$sid.json" 2>/dev/null
+fi
+```
+
+Each file holds the session id and the context numbers, nothing else. A card shows the
+percentage once that session's status line has drawn again; without the snippet, cards show the
+token count alone. Files of ended sessions stay in `~/.claude-sessions/status` (a few hundred
+bytes each) until deleted by hand.
+
+## Limits
+
+- Raising a window works for Terminal.app only. In another terminal app, tmux still switches to
+  the right pane, but the window is not brought forward.
+- The first click asks macOS for permission to control Terminal (Automation).
+- Search only sees what Claude Code still keeps: it deletes transcripts after
+  `cleanupPeriodDays` (30 by default, set in `~/.claude/settings.json`).
+- Building the index reads every transcript once (about 650 MB in 3 seconds on a test
+  machine), in the background after start. It then takes about 80 MB of memory.
+- Resuming needs tmux with a terminal attached (`tmux attach`). Without tmux it says so and
+  does nothing.
+- Search matches one phrase exactly (any case): no word order, no typos.
+- In a browser, notifications come from the page, so they only arrive while it is open. The Mac
+  app sends its own (mac/README.md).
+- Each poll starts the `claude` CLI (about 0.2s of CPU). Raise `CS_POLL_MS` if that is too much.
+
+## Security
+
+The server listens on 127.0.0.1 only. It rejects requests whose `Host` is not this server, and
+the endpoints that act (`POST /api/focus`, `POST /api/resume`, `POST /api/stop`) need a JSON
+content type and a
+custom header, which other websites cannot send. No command is ever built from text the page
+sends. `GET /api/search` returns conversation text, but only to this page: the `Host` check stops
+other sites from reading it through DNS rebinding.

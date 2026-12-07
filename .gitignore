@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+*.log
+.env
+
+# Mac app build output (mac/build.sh) and the Swift package cache
+mac/build/
+mac/.build/
