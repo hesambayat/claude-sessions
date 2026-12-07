@@ -17,6 +17,8 @@ export function renderUpkeep() {
   const concerns = page.latest?.health?.concerns || [];
   setHidden(ui.doctor, concerns.length === 0);
   setAttribute(ui.doctor, 'aria-label', `Claude Code doctor found ${concerns.length === 1 ? 'a problem' : `${concerns.length} problems`}: press to read`);
+  // Pointing at it shows the problem itself, for as long as the pointer stays.
+  ui.doctor.dataset.hint = `Claude Code doctor: ${concerns.join(' · ')}`;
   older = (page.latest?.sessions || []).filter((session) => session.olderClaude);
   setHidden(ui.respawn, older.length === 0);
 }

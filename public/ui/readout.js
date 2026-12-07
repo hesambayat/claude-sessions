@@ -119,10 +119,12 @@ export function say(text, { bad = true, mark = '' } = {}) {
   notice = { text: String(text || ''), bad, mark };
   renderReadout();
   clearTimeout(noticeTimer);
+  // Up long enough to read: a few seconds, and more for a long message (about 12 characters
+  // a second, which also lets a scrolling one go round).
   noticeTimer = setTimeout(() => {
     notice = null;
     renderReadout();
-  }, bad ? 7000 : 3000);
+  }, Math.max(bad ? 7000 : 3000, notice.text.length * 80));
 }
 
 // An item (a card or a search result) shows in full here while it has the pointer or the
