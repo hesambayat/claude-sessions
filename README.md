@@ -2,7 +2,7 @@
 
 > ### ⚠️ Not maintained: a short and happy life
 >
-> This repo was genuinely useful for one afternoon. I learnt a lot aboit Claude Code sessions. Then I found
+> This repo was genuinely useful for one afternoon. I learnt a lot about Claude Code sessions. Then I found
 > [cmux](https://cmux.com), and cmux already had everything I needed. All of it. Well, almost.
 >
 > It couldn't search my old sessions. So I did what any reasonable person does after losing to
