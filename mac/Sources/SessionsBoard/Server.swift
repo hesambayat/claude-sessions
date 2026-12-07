@@ -139,8 +139,10 @@ final class ServerController {
   }
 
   private func launch() async throws {
+    // The login shell's PATH is still needed for claude, tmux and git. Node is the app's own
+    // (build.sh puts it beside the app's binary); the shell's only for a build without one.
     let environment = await LoginEnvironment.read()
-    guard let node = environment.node else { throw ServerError.noNode }
+    guard let node = Bundle.main.path(forAuxiliaryExecutable: "node") ?? environment.node else { throw ServerError.noNode }
     let log = try openLog()
 
     let process = Process()

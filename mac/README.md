@@ -11,8 +11,9 @@ sh mac/build.sh                 # builds mac/build/Sessions.app
 open mac/build/Sessions.app
 ```
 
-Needs Xcode (or its command line tools) for `swift build`, and Node 20+ where your login shell
-finds it. Move `Sessions.app` to `/Applications` to keep it; then "Open at Login" in the menu
+Needs Xcode (or its command line tools) for `swift build`, and Node 20+ to build with: the
+app carries a copy of the `node` it was built with (or `CS_NODE_BIN`), so it runs on Macs
+without Node, of the build machine's kind (Apple silicon or Intel). Move `Sessions.app` to `/Applications` to keep it; then "Open at Login" in the menu
 bar dropdown starts it with the Mac.
 
 ## How it works
@@ -22,6 +23,8 @@ bar dropdown starts it with the Mac.
 - The app runs its own server on port 4319, from its own copy of the code: no `npm start`
   needed, and one running on 4317 does not matter. The server stops with the app, also when the
   app is force-quit (it exits when the app's end of its stdin closes).
+- The server runs on the app's own Node (`Contents/MacOS/node`). A build without one falls
+  back to the `node` the login shell finds, as below.
 - Apps opened from Finder get a bare `PATH`, so it asks your login shell (zsh, bash or fish)
   for `PATH` and `node` once, and starts the server with that, so `claude`, `tmux` and `git`
   are found. The shell runs as a login, interactive shell (`-l -i -c`), so `.zshrc` and

@@ -1,29 +1,68 @@
 # claude-sessions
 
-A local dashboard for every Claude Code session on your Mac, drawn as a dot-matrix departure
-board. Sessions that need you come first, then running, then idle, each most recently active
-first. Clicking a card brings that session's terminal to the front. Search finds any session
-that left a transcript, ended ones too, and opens it again.
+I run several Claude Code sessions at once and kept losing track of which one was waiting on me.
+This is a small page that lists my sessions, shows which ones need me, and jumps to the right
+terminal when I click one. That's mostly it.
 
-![The board with demo data](docs/board.png)
+There are probably better tools for this. This one fits how I work; if it helps you too, great,
+and if you make it better, I'd love to see it.
 
-There is also a small native Mac app around the same page, with a menu bar item and native
-notifications: see [mac/README.md](mac/README.md).
+**Try the demo** (made-up sessions, nothing to install): https://hesambayat.github.io/claude-sessions/
 
-## Requirements
+![The board: sessions that need you first, then running, then idle](docs/board.png)
+
+It can also search your past conversations and reopen them:
+
+![Search across past sessions](docs/search.png)
+
+## Getting started
+
+You need a Mac with Apple silicon (M1 or newer) and
+[Claude Code](https://docs.claude.com/en/docs/claude-code/setup) installed and signed in. This
+app only shows your sessions; Claude Code is what runs them.
+
+1. **Download** `Sessions.zip` from the
+   [latest release](https://github.com/hesambayat/claude-sessions/releases/latest).
+2. **Open the ZIP** (double-click it in Downloads) and drag **Sessions** into your
+   **Applications** folder.
+3. **Open Sessions.** The first time, macOS says it can't check the app for malware, because it
+   isn't signed by a registered Apple developer. Click **Done**, then open **System Settings >
+   Privacy & Security**, scroll down, and click **Open Anyway** next to Sessions. You only do
+   this once.
+
+That's it. Your Claude Code sessions show up in the window, and a small icon in the menu bar
+says when one needs you. Clicking a session brings its Terminal window to the front.
+
+Good to know:
+
+- Everything stays on your Mac. Nothing is sent anywhere.
+- The first click on a session may make macOS ask whether Sessions may control Terminal. Say
+  OK: that is how it brings the right window to the front.
+- "Open at Login" in the menu bar icon's menu starts it with your Mac.
+- It works best with [tmux](https://github.com/tmux/tmux/wiki), if you use it: then it can also
+  reopen ended sessions and start new ones.
+
+Something confusing or broken? Please [open an issue](https://github.com/hesambayat/claude-sessions/issues).
+Forks and pull requests are very welcome.
+
+## For developers
 
 - macOS (window raising uses Terminal.app and AppleScript).
 - Node 20 or newer. No dependencies to install.
 - Claude Code with `claude agents --json` (tested with 2.1.337), on `PATH`.
 - Optional: tmux, to switch to a session's pane and to open ended sessions again.
 
-## Run
+Run it as a page in your browser instead of the app (no build needed):
 
 ```sh
 npm start        # then open http://127.0.0.1:4317
 npm run demo     # the same, with made-up sessions at http://127.0.0.1:4317/?demo=mixed
 npm test
 ```
+
+The Mac app: `sh mac/build.sh` (needs Xcode or `xcode-select --install`); see
+[mac/README.md](mac/README.md). It carries its own Node. Pushing a `v*` tag builds it and
+attaches `Sessions.zip` to a GitHub release (`.github/workflows/release.yml`).
 
 | Variable | Default | Meaning |
 |---|---|---|
