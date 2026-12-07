@@ -1,6 +1,7 @@
 # Builds Sessions.app and attaches it to a GitHub release, when a version tag is pushed:
 #   git tag v0.2.0 && git push origin v0.2.0
 # The tag must match the version in package.json (the app's version is read from there).
+# Release notes: docs/releases/<tag>.md, if it exists.
 # The runner is Apple silicon, so the app (and the Node inside it) is for Apple silicon Macs.
 name: Mac app release
 
@@ -24,6 +25,10 @@ jobs:
       - run: node --test
       - run: sh mac/build.sh
       - run: ditto -c -k --keepParent mac/build/Sessions.app Sessions.zip
-      - run: gh release create "$GITHUB_REF_NAME" Sessions.zip --title "$GITHUB_REF_NAME" --generate-notes
+      # Notes from docs/releases/<tag>.md when there is one, else GitHub's list of commits.
+      - run: |
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
+          gh release create "$GITHUB_REF_NAME" Sessions.zip --title "$GITHUB_REF_NAME" "$@"
         env:
           GH_TOKEN: ${{ github.token }}
