@@ -1,5 +1,5 @@
 # Builds Sessions.app and attaches it to a GitHub release, when a version tag is pushed:
-#   git tag v0.2.0 && git push origin v0.2.0
+#   git tag v0.3.0 && git push origin v0.3.0
 # The tag must match the version in package.json (the app's version is read from there).
 # Release notes: docs/releases/<tag>.md, if it exists.
 # The runner is Apple silicon, so the app (and the Node inside it) is for Apple silicon Macs.
