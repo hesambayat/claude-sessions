@@ -10,7 +10,7 @@
 > **[claude-sessions-cli](https://github.com/hesambayat/claude-sessions-cli)**. That one I
 > use, until I find a better tool for that too. It is probably already out there.
 >
-> This repo stays up as it is: it works today, the app runs, issues will be read with sympathy and
+> This repo stays up as it is: it works as I write this, the app runs, issues will be read with sympathy and
 > not much else. Fork it freely.
 
 I run several Claude Code sessions at once and kept losing track of which one was waiting on me.
