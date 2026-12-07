@@ -33,6 +33,8 @@ Good to know:
 - The first click on a session may make macOS ask whether Sessions may control Terminal. Say
   OK: that is how it brings the right window to the front.
 - "Open at Login" in the menu bar icon's menu starts it with your Mac.
+- "Instant Updates" there makes a session that needs you show up at once, instead of within 3
+  seconds. It adds a small hook to your Claude Code settings; untick it to take it out.
 - It works best with [tmux](https://github.com/tmux/tmux/wiki), if you use it: then it can also
   reopen ended sessions and start new ones.
 
@@ -261,7 +263,10 @@ bytes each) until deleted by hand.
 
 The board reads sessions every 3 seconds. A Claude Code hook can tell it the moment a session
 needs you (Notification) or finishes its turn (Stop), so the board and the Mac app's notification
-change at once. Add this to `~/.claude/settings.json` (merge with any `hooks` you have):
+change at once. In the Mac app, tick **Instant Updates** in the menu bar dropdown: it adds the
+hook to `~/.claude/settings.json` (and unticking takes it out again; `lib/hooks.js` touches only
+its own entries, keeps a copy of the file as `settings.json.bak-claude-sessions`, and leaves a file
+it cannot read alone). Or add it by hand (merge with any `hooks` you have):
 
 ```json
 {
@@ -276,7 +281,8 @@ It tells both servers (`npm start` on 4317 and the Mac app on 4319); one that is
 skipped. It sends no data, gives up after a second, and never fails the hook. Each poke reads
 sessions at once and again a second later (the hook can fire just before Claude Code records the
 new state); pokes that arrive during a read are merged into one more. Without the hook, the
-3-second poll still catches every change.
+3-second poll still catches every change. Claude Code reads hooks when a session starts, so
+sessions already running include it once restarted.
 
 ## Limits
 

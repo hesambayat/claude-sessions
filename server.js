@@ -7,6 +7,7 @@
 
 import http from 'node:http';
 import { demoPast, demoSnapshot, isDemoSessionId } from './lib/demo.js';
+import { instantState, setInstant } from './lib/hooks.js';
 import { pastSessions } from './lib/past.js';
 import { errorText } from './lib/run.js';
 import { actions } from './server/actions.js';
@@ -73,6 +74,18 @@ const server = http.createServer(async (req, res) => {
       if (!isTrustedPost(req)) return sendJson(res, 403, { ok: false, message: 'Forbidden' });
       poke();
       return sendJson(res, 202, { ok: true });
+    }
+
+    // Instant updates: whether the hook is in ~/.claude/settings.json, and adding or removing it
+    // (the Mac app's Instant Updates switch; lib/hooks.js).
+    if (pathname === '/api/instant') {
+      if (req.method === 'GET') return sendJson(res, 200, await instantState());
+      if (req.method === 'POST') {
+        if (!isTrustedPost(req)) return sendJson(res, 403, { ok: false, message: 'Forbidden' });
+        const body = await readJson(req);
+        if (typeof body?.on !== 'boolean') return sendJson(res, 400, { ok: false, message: 'Expected JSON with on: true or false.' });
+        return sendJson(res, 200, await setInstant(body.on));
+      }
     }
 
     const action = req.method === 'POST' && actions[pathname];

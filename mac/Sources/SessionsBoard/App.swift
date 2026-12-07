@@ -94,17 +94,30 @@ struct MenuBoard: View {
           NSApp.activate(ignoringOtherApps: true)
         }
         Button("Test Notification") { Task { await Notifier.shared.sendTest() } }
-        Toggle("Open at Login", isOn: Binding(get: { model.openAtLogin }, set: { model.setOpenAtLogin($0) }))
-          .toggleStyle(.checkbox)
         Spacer()
         Button("Quit") { NSApp.terminate(nil) }
       }
+      .padding([.horizontal, .top], 10)
+      HStack {
+        Toggle("Open at Login", isOn: Binding(get: { model.openAtLogin }, set: { model.setOpenAtLogin($0) }))
+        // Adds or removes a Claude Code hook in ~/.claude/settings.json (README, Instant updates).
+        Toggle("Instant Updates", isOn: Binding(get: { model.instantUpdates }, set: { model.setInstantUpdates($0) }))
+          .help("Adds a Claude Code hook to ~/.claude/settings.json, so a session that needs you shows at once. Sessions started from then on include it.")
+        Spacer()
+      }
+      .toggleStyle(.checkbox)
       .padding(10)
       if let error = model.loginError {
         Text(error).font(.caption).foregroundStyle(.red).padding([.horizontal, .bottom], 10)
       }
+      if let note = model.instantNote {
+        Text(note).font(.caption).foregroundStyle(.secondary).padding([.horizontal, .bottom], 10)
+      }
     }
-    .onAppear { model.refreshOpenAtLogin() }
+    .onAppear {
+      model.refreshOpenAtLogin()
+      Task { await model.refreshInstantUpdates() }
+    }
   }
 }
 

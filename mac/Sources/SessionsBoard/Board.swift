@@ -24,6 +24,10 @@ final class BoardModel: ObservableObject {
   @Published private(set) var running = 0
   @Published private(set) var openAtLogin = SMAppService.mainApp.status == .enabled
   @Published private(set) var loginError: String?
+  /// Whether the instant-updates hook is in ~/.claude/settings.json, as the server reads it.
+  @Published private(set) var instantUpdates = false
+  /// What the last switch of Instant Updates said, or why the file could not be read.
+  @Published private(set) var instantNote: String?
 
   let server = ServerController()
   private var feed: Task<Void, Never>?
@@ -136,6 +140,38 @@ final class BoardModel: ObservableObject {
     for page in [boardPage, menuPage] {
       installScript(page)
       _ = try? await page.evaluateJavaScript("window.sessionsAppNotified && window.sessionsAppNotified(\(granted))")
+    }
+  }
+
+  /// Read again each time the dropdown opens: the file can be changed by hand or by Claude Code.
+  func refreshInstantUpdates() async {
+    guard case .ready(let base) = phase,
+      let (data, _) = try? await URLSession.shared.data(from: base.appendingPathComponent("api/instant")),
+      let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { return }
+    instantUpdates = answer["on"] as? Bool ?? false
+    if let message = answer["message"] as? String { instantNote = message }
+  }
+
+  /// Adds or removes the hook. Only on the user's click: it writes their Claude Code settings.
+  func setInstantUpdates(_ on: Bool) {
+    guard case .ready(let base) = phase,
+      let body = try? JSONSerialization.data(withJSONObject: ["on": on])
+    else { return }
+    var request = URLRequest(url: base.appendingPathComponent("api/instant"))
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "content-type")
+    request.setValue("1", forHTTPHeaderField: "x-claude-sessions")
+    request.httpBody = body
+    Task {
+      guard let (data, _) = try? await URLSession.shared.data(for: request),
+        let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+      else {
+        instantNote = "Could not reach the server."
+        return
+      }
+      instantUpdates = answer["on"] as? Bool ?? false
+      instantNote = answer["message"] as? String
     }
   }
 
