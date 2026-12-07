@@ -4,8 +4,9 @@
 import { errorText } from '../lib/run.js';
 import { readSessions } from '../lib/sessions.js';
 import { HOME, POLL_MS } from './config.js';
+import { currentHealth } from './health.js';
 
-let snapshot = { sessions: [], error: null, home: HOME, polledAt: null };
+let snapshot = { sessions: [], error: null, home: HOME, polledAt: null, claudeVersion: null, health: { concerns: [] } };
 let snapshotJson = JSON.stringify(snapshot);
 let lastSent = null; // the last snapshot sent, without its time: an unchanged poll sends nothing
 const clients = new Set();
@@ -20,11 +21,13 @@ async function poll() {
   try {
     const read = await readSessions();
     endedBackground = read.endedBackground;
-    next = { sessions: read.sessions, error: null };
+    next = { sessions: read.sessions, error: null, claudeVersion: read.claudeVersion, health: currentHealth() };
   } catch (error) {
     const missing = error.code === 'ENOENT';
     next = {
       sessions: snapshot.sessions,
+      claudeVersion: snapshot.claudeVersion,
+      health: currentHealth(),
       error: missing
         ? 'The claude command was not found. Start this app from a shell where `claude` works.'
         : `Could not read sessions: ${errorText(error)}`,

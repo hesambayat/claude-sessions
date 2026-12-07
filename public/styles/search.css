@@ -1,6 +1,6 @@
 /* ---- Search ---------------------------------------------------------------------------- */
 
-.searching .hero, .searching #sessions, .searching #empty, .searching #problem { display: none; }
+.away .hero, .away #sessions, .away #empty, .away #problem { display: none; }
 .search { display: flex; flex-direction: column; gap: calc(var(--u) * 5); margin-top: calc(var(--u) * 8); }
 .field {
   position: relative;
@@ -59,3 +59,49 @@
 .result .hit { color: var(--accent); }
 .result.live.running .meta { color: var(--green); }
 .result.live.needs_you .meta { color: var(--accent-soft); }
+
+/* ---- A new session (ui/start.js) -------------------------------------------------------- */
+
+.choices { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 3); }
+.choice {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  --frame: var(--faint);
+}
+.choice:hover, .choice:focus-visible { outline: none; color: var(--lit); --frame: var(--lit); }
+.choice[aria-pressed='true'] { color: var(--lit); --frame: var(--mid); }
+.choice[disabled] { opacity: 0.35; cursor: default; }
+.choice.go { margin-left: auto; color: var(--green); --frame: var(--green-faint); }
+.choice.go:hover, .choice.go:focus-visible { --frame: var(--green); }
+.folder {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--u) * 4);
+  margin: 0;
+  padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  border: 0;
+  background: none;
+  color: var(--dim);
+  text-align: left;
+  cursor: pointer;
+  --frame: var(--faint);
+}
+.folder .path { flex: 1 1 0; min-width: 0; }
+.folder .when { flex: none; }
+.folder:hover, .folder:focus-visible { outline: none; color: var(--mid); --frame: var(--lit); }
+.folder[aria-checked='true'] { color: var(--lit); --frame: var(--green); }
+.folders { gap: calc(var(--u) * 2); }
+
+/* ---- A session's output (ui/logs.js) ----------------------------------------------------- */
+
+.logs-head { display: flex; align-items: flex-start; gap: calc(var(--u) * 4); }
+.logs-title { flex: 1 1 0; min-width: 0; color: var(--lit); }
+.logs-head .control { margin-top: calc(var(--u) * -5); }
+.logs-lines { display: flex; flex-direction: column; gap: calc(var(--u) * 2); color: var(--mid); }

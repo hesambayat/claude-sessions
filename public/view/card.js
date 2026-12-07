@@ -23,6 +23,10 @@ export function cardView(session, { home = '', now = Date.now() } = {}) {
   const name = String(session.name || 'unnamed');
   const path = shortPath(session.cwd, home);
   const branch = session.branch ? String(session.branch) : '';
+  // A linked worktree (`git worktree add`, or `claude --worktree`) says so beside its branch.
+  const worktree = Boolean(branch && session.worktree);
+  // A background session started before the installed Claude Code runs an older version.
+  const older = Boolean(session.olderClaude);
   const waiting = session.waitingFor ? String(session.waitingFor) : '';
   const model = session.model ? String(session.model).replace(/^claude-/, '') : '';
   const effort = session.effort ? String(session.effort) : '';
@@ -47,12 +51,12 @@ export function cardView(session, { home = '', now = Date.now() } = {}) {
   // State and reason come first: that is what someone tabbing through the cards needs.
   const label = [
     sentence(`${plain}${waiting ? `, ${waiting}` : ''}: ${name}`),
-    sentence([path && `Folder ${path}`, branch && `branch ${branch}`].filter(Boolean).join(', ')),
+    sentence([path && `Folder ${path}`, branch && `branch ${branch}${worktree ? ', in a worktree' : ''}`].filter(Boolean).join(', ')),
     sentence([model && `Model ${model}`, effort && `effort ${effort}`].filter(Boolean).join(', ')),
     sentence(contextPlain && `Context ${contextPlain}${hot ? ', nearly full' : ''}`),
     sentence(usagePlain && usagePlain[0].toUpperCase() + usagePlain.slice(1)),
     sentence(
-      [session.location ? `Runs in ${session.location}` : 'No terminal', background && `${background} session`]
+      [session.location ? `Runs in ${session.location}` : 'No terminal', background && `${background} session`, older && 'on an older Claude Code']
         .filter(Boolean)
         .join(', '),
     ),
@@ -62,7 +66,8 @@ export function cardView(session, { home = '', now = Date.now() } = {}) {
       : session.tty
         ? 'Press to bring its terminal to the front.'
         : 'Press to open it in a new tmux window.',
-    stoppable && 'Its stop button ends it; the conversation is kept.',
+    stoppable && 'Its stop button ends it; the conversation is kept. Its log button shows its latest output.',
+    !background && session.remoteUrl && 'Remote Control is on.',
   ]
     .filter(Boolean)
     .join(' ');
@@ -71,13 +76,20 @@ export function cardView(session, { home = '', now = Date.now() } = {}) {
     state,
     canFocus,
     stoppable,
+    // Its latest output can be read: Claude Code's background service keeps it.
+    hasLogs: stoppable,
+    // Remote Control: on (its claude.ai/code page can be opened), or able to be turned on from
+    // here (an interactive session in a tmux pane).
+    remoteOn: !background && Boolean(session.remoteUrl),
+    remotable: !background && Boolean(session.pane || session.remoteUrl),
+    older,
     name: fold(name),
     mascot,
     // The reason a session waits is the most useful thing on its card, so it takes the
     // state line; its colour and the flooded tile already say "needs you".
     stateText: waiting ? fold(waiting.toUpperCase()) : word,
     path: caps(path),
-    branch: branch ? caps(`⎇ ${branch}`) : '',
+    branch: branch ? caps(`⎇ ${branch}${worktree ? ' · worktree' : ''}`) : '',
     spec: caps([model, effort].filter(Boolean).join(' · ')),
     percent,
     hot,
@@ -87,7 +99,9 @@ export function cardView(session, { home = '', now = Date.now() } = {}) {
     sizes,
     shortId: shortId(session.sessionId),
     where: caps(
-      [!canFocus ? '× no terminal' : session.tty ? session.location || '' : 'opens in tmux', background]
+      // Only a background session can be older, so "old claude" stands in for "background":
+      // both would not fit the narrowest card.
+      [!canFocus ? '× no terminal' : session.tty ? session.location || '' : 'opens in tmux', older ? 'old claude' : background]
         .filter(Boolean)
         .join(' · '),
     ),

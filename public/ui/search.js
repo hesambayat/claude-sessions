@@ -4,14 +4,19 @@
 
 import { measure } from '../matrix/font.js';
 import { resultView } from '../view/result.js';
-import { allot, fold } from '../view/text.js';
+import { allot } from '../view/text.js';
 import { post } from './api.js';
-import { copyWidth, idButton } from './buttons.js';
-import { dot, el, setAttribute, setHidden, setText } from './dom.js';
-import { renderReadout, say, trackActive } from './readout.js';
+import { copyWidth, idButton, placeCorners, wordButton } from './buttons.js';
+import { dot, el, setText } from './dom.js';
+import { bindField } from './field.js';
+import { say, trackActive } from './readout.js';
 import { page, ui } from './state.js';
+import { defineView, showView, toggleView } from './views.js';
 
 const SEARCH_DELAY_MS = 150; // typing pause before a search goes out
+// Below this many dots for its text, a result keeps only its id button: the actions would
+// leave too little room for the name and snippet.
+const MIN_TEXT_FOR_ACTIONS = 140;
 const search = { sequence: 0, timer: 0, data: null, busy: false };
 
 function searchUrl(query) {
@@ -21,34 +26,7 @@ function searchUrl(query) {
   return `/api/search?${params}`;
 }
 
-function setSearchOpen(open) {
-  if (page.searchOpen === open) return;
-  page.searchOpen = open;
-  setHidden(ui.search, !open);
-  ui.board.classList.toggle('searching', open);
-  setAttribute(ui.searchOpen, 'aria-expanded', String(open));
-  setText(ui.searchOpenText, open ? 'CLOSE' : 'SEARCH');
-  page.hovered = null;
-  page.focused = null;
-  if (open) {
-    ui.searchInput.focus();
-    ui.searchInput.select();
-    renderQuery();
-    runSearch();
-  } else {
-    clearTimeout(search.timer);
-    search.sequence += 1; // an answer still on its way is no longer wanted
-    ui.searchOpen.focus();
-  }
-  renderReadout();
-}
-
-function renderQuery() {
-  const query = ui.searchInput.value;
-  const typing = document.activeElement === ui.searchInput;
-  setText(ui.searchText, query ? fold(query) + (typing ? '_' : '') : typing ? '_' : 'TYPE TO SEARCH');
-  ui.searchText.classList.toggle('placeholder', !query && !typing);
-}
+let renderQuery = () => {};
 
 async function runSearch() {
   const sequence = (search.sequence += 1);
@@ -67,6 +45,36 @@ async function runSearch() {
   } finally {
     clearTimeout(slow);
   }
+}
+
+// One search action at a time, however fast the clicks come. `path` is a server action;
+// `doing` is said while it runs. Once it worked, search closes and the board is back (only
+// the id button, which copies, leaves it open); on a failure it stays, with the reason.
+async function act(path, result, doing) {
+  if (search.busy) return;
+  search.busy = true;
+  say(doing, { bad: false, mark: '·' });
+  const answer = await post(path, { sessionId: result.sessionId });
+  search.busy = false;
+  if (answer.ok && page.view === 'search') showView(null);
+  say(answer.message || (answer.ok ? 'Done.' : 'That did not work.'), { bad: !answer.ok });
+}
+
+// The buttons for a result's actions (view/result.js resultActions), rightmost first.
+function actionButtons(result, view) {
+  const name = result.title || view.shortId;
+  const make = {
+    fork: () =>
+      wordButton('FORK', 'fork', `Fork ${name}: continue it under a new id in a new tmux window. The original stays as it is.`, {
+        press: () => act('/api/fork', result, `Forking ${name} into a new tmux window...`),
+      }),
+    clear: () =>
+      wordButton('CLEAR', 'clear', `Clear ${name} from the background list. Press twice: the first press asks.`, {
+        confirm: () => say(`Press CLEAR again to take ${name} off Claude Code's background list. Its conversation is kept.`, { bad: false, mark: '!' }),
+        press: () => act('/api/remove', result, `Clearing ${name}...`),
+      }),
+  };
+  return [...view.actions].reverse().map((action) => make[action]());
 }
 
 function renderResults() {
@@ -91,25 +99,33 @@ function renderResults() {
       const id = idButton('result-id');
       id.show(result.sessionId, view.shortId, result.title);
       // Two columns: name, snippet and folder on the left; on the right the sizes (colour
-      // coded) and the time level with the name, and the id button level with the last line,
-      // framed as on a card. The button sits over the room the column keeps for it (it is the
-      // result's sibling: a button cannot hold a button).
+      // coded) and the time level with the name, and the corner buttons (the id, and left of
+      // it the result's actions) level with the last line, framed as on a card. The buttons
+      // sit over the room the column keeps for them (they are the result's siblings: a button
+      // cannot hold a button).
       const side = el('span', 'side');
       const when = el('span', 'row when');
       // Its parts are drawn apart (a drawn line drops the spaces at its ends), 4 dots between.
       const parts = view.sizes.flatMap((size) => [[`size ${size.level}`, size.text], ['sep', '·']]);
       parts.push(['seen', view.seen]);
       for (const [className, text] of parts) when.append(dot(className, { font: 'small', inline: '' }, text));
-      // The button stands 3 dots in from the result's edge, 1 dot past the column's: its room
-      // is a dot narrower than it. The time line ends 2 dots in, where the id's text ends.
-      const idWidth = copyWidth(view.shortId) - 1;
-      const room = el('span', 'id-room');
-      room.style.width = `calc(var(--u) * ${idWidth})`;
-      side.append(when, room);
       const whenWidth = parts.reduce((sum, [, text]) => sum + measure(text, { font: 'small' }), 4 * (parts.length - 1)) + 2;
-      const sideWidth = Math.max(whenWidth, idWidth);
-      side.style.width = `calc(var(--u) * ${sideWidth})`;
+      const idItem = { button: id.button, width: copyWidth(view.shortId) };
+      const actions = actionButtons(result, view);
       // A result's padding is 4 dots each side, and 4 dots part its columns.
+      const textRoom = (corners) => page.dots.board - 8 - Math.max(whenWidth, corners - 3 - 1) - 4;
+      const withActions = placeCorners([idItem, ...actions]);
+      const fits = textRoom(withActions) >= MIN_TEXT_FOR_ACTIONS;
+      const corners = fits ? withActions : placeCorners([idItem]);
+      // The buttons stand 3 dots in from the result's edge, 1 dot past the column's: their
+      // room is a dot narrower than they are. The time line ends 2 dots in, where the id's
+      // text ends.
+      const roomWidth = corners - 3 - 1;
+      const room = el('span', 'id-room');
+      room.style.width = `calc(var(--u) * ${roomWidth})`;
+      side.append(when, room);
+      const sideWidth = Math.max(whenWidth, roomWidth);
+      side.style.width = `calc(var(--u) * ${sideWidth})`;
       const inner = page.dots.board - 8 - sideWidth - 4;
       const main = el('span', 'main');
       main.append(dot('name', { fit: 'marquee' }, view.name));
@@ -137,8 +153,9 @@ function renderResults() {
       node.append(main, side);
       const entry = { node, view };
       trackActive(node, entry, (active) => node.querySelector('.name').toggleAttribute('active', active));
-      node.addEventListener('click', () => resumeSession(result, view));
-      slot.append(node, id.button);
+      node.addEventListener('click', () => resumeSession(result));
+      // Tab order: the result, then its buttons left to right.
+      slot.append(node, ...(fits ? [...actions].reverse().map((item) => item.button) : []), id.button);
       return slot;
     }),
   );
@@ -146,36 +163,47 @@ function renderResults() {
 
 /** Lays the results out again when the board's width changed. */
 export function relayoutResults() {
-  if (page.searchOpen && search.data && search.data.board !== page.dots.board) renderResults();
+  if (page.view === 'search' && search.data && search.data.board !== page.dots.board) renderResults();
 }
 
-async function resumeSession(result, view) {
-  if (search.busy) return; // one open at a time, however fast the clicks come
-  search.busy = true;
-  say(result.live ? `Focusing ${result.title}...` : `Opening ${result.title} in a new tmux window...`, { bad: false });
-  const answer = await post('/api/resume', result.sessionId);
-  search.busy = false;
-  say(answer.message || (answer.ok ? `Opened ${view.full.name}.` : 'That did not work.'), { bad: !answer.ok });
+// A press on a result: a live session's terminal comes to the front; an ended one opens again.
+// Once it has, search closes and the board shows again; on a failure search stays open.
+function resumeSession(result) {
+  act('/api/resume', result, result.live ? `Focusing ${result.title}...` : `Opening ${result.title} in a new tmux window...`, {
+    after: () => showView(null),
+  });
 }
 
-/** Wires the search button, the field and the keys: / opens, Esc closes, ↓ enters the results. */
+/** Wires the search button and the field: / opens search, ↓ moves from the field to the results. */
 export function initSearch() {
-  ui.searchOpen.addEventListener('click', () => setSearchOpen(!page.searchOpen));
+  renderQuery = bindField(ui.searchInput, ui.searchText, 'TYPE TO SEARCH');
+  defineView('search', {
+    section: ui.search,
+    opener: ui.searchOpen,
+    openerText: ui.searchOpenText,
+    word: 'SEARCH',
+    onOpen() {
+      ui.searchInput.focus();
+      ui.searchInput.select();
+      renderQuery();
+      runSearch();
+    },
+    onClose() {
+      clearTimeout(search.timer);
+      search.sequence += 1; // an answer still on its way is no longer wanted
+    },
+  });
+  ui.searchOpen.addEventListener('click', () => toggleView('search'));
   ui.searchInput.addEventListener('input', () => {
-    renderQuery();
     clearTimeout(search.timer);
     search.timer = setTimeout(runSearch, SEARCH_DELAY_MS);
   });
-  for (const type of ['focus', 'blur']) ui.searchInput.addEventListener(type, renderQuery);
   document.addEventListener('keydown', (event) => {
     const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
     if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
-      if (page.searchOpen) ui.searchInput.focus();
-      else setSearchOpen(true);
-    } else if (event.key === 'Escape' && page.searchOpen) {
-      event.preventDefault();
-      setSearchOpen(false);
+      if (page.view === 'search') ui.searchInput.focus();
+      else showView('search');
     } else if (event.key === 'ArrowDown' && event.target === ui.searchInput) {
       event.preventDefault();
       ui.results.querySelector('.result')?.focus();

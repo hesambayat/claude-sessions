@@ -158,3 +158,18 @@ test('card: a background session opens with attach and can be stopped', () => {
   assert.match(open.label, /bring its terminal/);
   assert.equal(cardView({ ...base, kind: 'interactive', tty: '/dev/ttys001' }, { home: '/', now: NOW }).stoppable, false);
 });
+
+test('card: a worktree says so beside its branch, and an older Claude Code beside where it runs', () => {
+  const card = view({ kind: 'background', worktree: true, olderClaude: true });
+  assert.equal(card.branch, 'v FIX/TK-412 · WORKTREE'.replace('v', card.branch[0]));
+  assert.match(card.where, /· OLD CLAUDE$/);
+  assert.equal(card.hasLogs, true);
+  assert.match(card.label, /in a worktree/);
+  assert.match(card.label, /older Claude Code/);
+  assert.equal(view().hasLogs, false);
+  assert.equal(card.remotable, false);
+  assert.equal(view({ pane: '%3' }).remotable, true);
+  assert.equal(view().remotable, false);
+  assert.equal(view({ remoteUrl: 'https://claude.ai/code/session_1' }).remoteOn, true);
+  assert.equal(view({ remoteUrl: 'https://claude.ai/code/session_1' }).remotable, true);
+});

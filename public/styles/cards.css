@@ -44,12 +44,15 @@
   --frame: var(--faint);
 }
 .corner:hover, .corner:focus-visible { outline: none; color: var(--lit); --frame: var(--lit); }
-.corner.id, .corner.stop { justify-content: center; }
+.corner.id, .corner.stop, .corner.word { justify-content: center; }
 /* On a tile that needs you, the buttons take its colours: muted text in an accent frame, as
    the blue buttons sit on the other cards. */
 .card.needs_you ~ .corner { color: var(--flood-text); --frame: var(--accent-faint); }
 .card.needs_you ~ .corner:hover, .card.needs_you ~ .corner:focus-visible { color: var(--accent-soft); --frame: var(--accent); }
-.slot .corner.armed { color: var(--accent); --frame: var(--accent); }
+/* Remote Control is on: the icon is lit green. */
+.slot .corner.remote.on { color: var(--green); --frame: var(--green-faint); }
+.slot .corner.remote.on:hover, .slot .corner.remote.on:focus-visible { --frame: var(--green); }
+.slot .corner.armed, .result-slot .corner.armed { color: var(--accent); --frame: var(--accent); }
 
 .card {
   position: relative;
@@ -88,8 +91,6 @@
 /* The last line shares its row with the corner buttons, whose frames stand 2 dots above its
    text: 3 dots keep a frame 1 dot clear of the line above. */
 .card .seen { margin-top: calc(var(--u) * 3); color: var(--dim); }
-/* A card with STOP keeps its last line clear: the buttons say enough there. The row stays. */
-.slot:has(> .corner.stop:not([hidden])) .seen { opacity: 0; }
 
 .row { display: flex; align-items: flex-start; gap: calc(var(--u) * 3); }
 .state .state-text { flex: 1 1 0; min-width: 0; }

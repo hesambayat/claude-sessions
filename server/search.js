@@ -1,11 +1,11 @@
 // GET /api/search: past sessions matching a query, each with its live state if it has one.
 
-import { demoPast, demoSnapshot } from '../lib/demo.js';
+import { DEMO_FINISHED_BACKGROUND, demoPast, demoSnapshot } from '../lib/demo.js';
 import { diskDetails } from '../lib/disk.js';
 import { pastSessions } from '../lib/past.js';
 import { searchTranscripts } from '../lib/search.js';
 import { HOME } from './config.js';
-import { currentSnapshot, pollOnce } from './snapshot.js';
+import { currentSnapshot, endedBackgroundId, pollOnce } from './snapshot.js';
 
 /** The answer to a search. `demo` is the page's ?demo=<scene>, or null. */
 export async function searchAnswer(searchParams, demo) {
@@ -29,6 +29,8 @@ export async function searchAnswer(searchParams, demo) {
         ...result,
         live: Boolean(session),
         attention: session?.attention ?? null, // its state now, as its card shows it
+        // An ended background session: it reopens with attach and can be cleared off the list.
+        finishedBackground: !session && (demo !== null ? DEMO_FINISHED_BACKGROUND.has(result.sessionId) : Boolean(endedBackgroundId(result.sessionId))),
         memoryBytes: session?.memoryBytes ?? null,
         diskBytes: session ? (session.diskBytes ?? null) : (disks.get(result.sessionId) ?? null),
       };

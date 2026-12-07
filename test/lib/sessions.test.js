@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { normalizeAgent } from '../../lib/claude.js';
 import { parseTmuxPanes } from '../../lib/tmux.js';
-import { locate, withDetails } from '../../lib/sessions.js';
+import { locate, olderClaude, withDetails } from '../../lib/sessions.js';
 
 const agent = (overrides = {}) => ({
   pid: 100,
@@ -50,13 +50,15 @@ test('withDetails adds what is known and leaves the rest null', () => {
     normalizeAgent(agent({ sessionId: 'known-0000', cwd: '/work/app' })),
     normalizeAgent(agent({ sessionId: 'unknown-0000', cwd: '/tmp/scratch' })),
   ];
-  const branches = new Map([['/work/app', 'staging']]);
+  const branches = new Map([['/work/app', { branch: 'staging', worktree: true }]]);
   const transcripts = new Map([
     ['known-0000', { model: 'claude-fable-5-2', effort: 'high', contextTokens: 0, lastActiveAt: 5 }],
   ]);
   const disks = new Map([['known-0000', 4096]]);
   const [known, unknown] = withDetails(sessions, branches, transcripts, new Map(), new Map(), disks);
   assert.equal(known.branch, 'staging');
+  assert.equal(known.worktree, true);
+  assert.equal(unknown.worktree, false);
   assert.equal(known.diskBytes, 4096);
   assert.equal(unknown.diskBytes, null);
   assert.equal(known.model, 'claude-fable-5-2');
@@ -101,4 +103,19 @@ test('locate: a background session is where `claude attach` shows it, never the 
   // An interactive session keeps its own tty.
   const [own] = locate([normalizeAgent(agent({ pid: 1 }))], ttys, panes, attaches);
   assert.equal(own.tty, '/dev/ttys005');
+});
+
+test('olderClaude marks background sessions started before the installed Claude Code', () => {
+  const installed = { installedAt: 2000, version: '2.1.337' };
+  const [before, after, interactive, unknown] = olderClaude(
+    [
+      { kind: 'background', startedAt: 1000 },
+      { kind: 'background', startedAt: 3000 },
+      { kind: 'interactive', startedAt: 1000 },
+      { kind: 'background', startedAt: null },
+    ],
+    installed,
+  );
+  assert.deepEqual([before.olderClaude, after.olderClaude, interactive.olderClaude, unknown.olderClaude], [true, false, false, false]);
+  assert.equal(olderClaude([{ kind: 'background', startedAt: 1 }], null)[0].olderClaude, false);
 });

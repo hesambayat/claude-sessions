@@ -49,13 +49,17 @@ context.clip()
 let shade = CGGradient(colorsSpace: space, colors: [color(0x0b1d5c), color(0x040b26)] as CFArray, locations: [0, 1])!
 context.drawLinearGradient(shade, start: CGPoint(x: 0, y: body.maxY), end: CGPoint(x: 0, y: body.minY), options: [])
 
-// The dot grid: 29 x 29 cells; the word sits in the middle with a wide margin round it.
+// The dot grid: 29 x 29 cells inside a plain margin (a bezel with no dots, so the screen
+// does not run into the edge); the word sits in the middle with a wide margin round it.
+let bezel = 64.0
+let screen = body.insetBy(dx: bezel, dy: bezel)
+let screenCorner = corner - bezel
 let cells = 29
-let pitch = body.width / CGFloat(cells)
+let pitch = screen.width / CGFloat(cells)
 let radius = pitch * 0.44
 // Dots are whole or absent, as on the board: one the rounded corner would cut is not drawn.
-let inside = CGPath(roundedRect: body.insetBy(dx: radius, dy: radius), cornerWidth: corner - radius,
-                    cornerHeight: corner - radius, transform: nil)
+let inside = CGPath(roundedRect: screen.insetBy(dx: radius, dy: radius), cornerWidth: screenCorner - radius,
+                    cornerHeight: screenCorner - radius, transform: nil)
 
 var lit: [String: (fill: CGColor, glow: CGColor?)] = [:]
 func light(_ column: Int, _ row: Int, _ fill: CGColor, glow: CGColor? = nil) { lit["\(column),\(row)"] = (fill, glow) }
@@ -81,7 +85,7 @@ for letter in letters {
 
 for row in 0..<cells {
   for column in 0..<cells {
-    let center = CGPoint(x: body.minX + (CGFloat(column) + 0.5) * pitch, y: body.maxY - (CGFloat(row) + 0.5) * pitch)
+    let center = CGPoint(x: screen.minX + (CGFloat(column) + 0.5) * pitch, y: screen.maxY - (CGFloat(row) + 0.5) * pitch)
     guard inside.contains(center) else { continue }
     // Unlit dots a step brighter than the board's own, so the screen still reads at icon size.
     let (fill, glow) = lit["\(column),\(row)"] ?? (color(0x24397f), nil)

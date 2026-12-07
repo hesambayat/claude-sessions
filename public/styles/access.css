@@ -8,8 +8,8 @@
    Outlines take no room, so the grid is unchanged. */
 
 @media (forced-colors: active) {
-  .card, .control, .panel, .empty, .field, .result, .corner { clip-path: none; }
-  .card, .control, .panel, .empty, .field, .result, .corner { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .card, .control, .panel, .empty, .field, .result, .corner, .choice, .folder { clip-path: none; }
+  .card, .control, .panel, .empty, .field, .result, .corner, .choice, .folder { outline: 1px solid CanvasText; outline-offset: -1px; }
   .card.needs_you, .problem { outline-width: 4px; outline-offset: -4px; }
   .card.running { outline-style: double; outline-width: 3px; outline-offset: -3px; }
   .readout { border-top: 1px solid CanvasText; }

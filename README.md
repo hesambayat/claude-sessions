@@ -51,8 +51,34 @@ frames drawn as lit dots on it. It has no dependencies.
   in the title or session id ranks first; then newest first, with the latest match. A session
   that is still open says what it is doing (needs you, running, idle) in its card's colour;
   pressing it brings its terminal to the front. An ended one opens again in a new tmux window.
-  Each result shows its memory and disk use, when it was last active, and its id. Esc closes
-  search.
+  Each result shows its memory and disk use, when it was last active, and its id. Beside the
+  id, a result can also:
+  - FORK: continue it under a new id in a new tmux window (`--resume <id> --fork-session`).
+    The original is left as it is.
+  - CLEAR (finished background sessions): asks first, then takes it off Claude Code's
+    background list (`claude rm <id>`). Its conversation stays, so search still finds it.
+
+  Esc closes search.
+- **New session** (the NEW button, or `n`): an optional first message, a folder, and how it
+  runs. BACKGROUND starts it with `claude --bg`; TMUX opens it in a new tmux window; REMOTE turns
+  Remote Control on, which needs an interactive session, so it opens in tmux too. Only a folder
+  a live or past session ran in can be picked. Enter starts it.
+- **Remote** (interactive sessions): the Remote Control icon on the card is lit green while
+  Remote Control is on in the session; a press opens its claude.ai/code page. When it is off
+  (sessions in tmux only), the icon asks first, then types `/remote-control` into the session's
+  pane and brings it to the front. The first time, Claude Code asks there to confirm. Only
+  while the session is idle: keys typed into a permission prompt would answer it. A draft left
+  in its prompt would be sent along. Whether it is on is read from
+  `~/.claude/sessions/<pid>.json` (`bridgeSessionId`), a file internal to Claude Code; all
+  knowledge of it is in `lib/remote.js`.
+- **Log** (background sessions): the log icon (☰) on the card shows the session's latest terminal
+  output (`claude logs <id>`) in place of the board, read again every 2 seconds. Esc goes back.
+- **Worktree**: a session in a linked git worktree says so beside its branch.
+- **Upkeep of Claude Code**: DOCTOR shows in the header when `claude doctor` reports a problem
+  (checked 10 seconds after start, then every 6 hours); a press says what. RESTART shows when
+  background sessions started before the installed Claude Code (its binary is newer than they
+  are); two presses run `claude respawn --all` to restart them on it. A turn in progress may be
+  cut short.
 
 ![Search with demo data](docs/search.png)
 
@@ -66,14 +92,16 @@ No dependencies: Node's standard library on the server, plain modules in the pag
 ```
 server.js          the routes; starts the server
 server/            HTTP: config, request checks, page files, the polled snapshot and its
-                   event stream, search, and the POST actions
+                   event stream, search, logs, known folders, claude doctor on its own
+                   schedule (health.js), and the POST actions
 lib/               reading sessions, one module per source: claude.js (the CLI), processes.js
                    (ps), tmux.js, git.js, transcripts.js, disk.js, statusline.js, past.js and
                    search.js (search); sessions.js puts a poll together; windows.js and
                    terminal-app.js bring a terminal forward or open one; run.js starts
                    every program; ids.js is the session id shape; demo.js
 public/app.js      the page's entry: wires the parts below
-public/ui/         the page's parts: layout, header, cards, buttons, search, readout line,
+public/ui/         the page's parts: layout, header, cards, buttons, the views that stand in
+                   for the board (search, new session, logs), upkeep, readout line,
                    notifications, and the shared state
 public/view/       pure: a session in, the strings a card or search result shows out
 public/matrix/     the dot-matrix engine: fonts, layout, and the <dot-text>/<dot-meter> elements
@@ -125,7 +153,7 @@ process, so the tests run them in Node.
   like). On a card it sits in the bottom-right corner, left of STOP when there is one.
 - **Stop** (background sessions only): the STOP button in the card's corner asks first, and a
   second press within 4 seconds runs `claude stop <id>`. The conversation is kept; search finds
-  it. While a card shows STOP, its last line (when it was active) is left blank.
+  it.
 - **Search** reads every top-level transcript in `~/.claude/projects` once and keeps, in memory,
   only the words of each conversation: your prompts and Claude's replies. Tool calls and their
   output, thinking, attachments, subagents and injected context are left out. The index is
@@ -150,6 +178,11 @@ Invariants:
   click cannot make two.
 - The search query is only compared with text. Folder, session id and command come from the
   server's own index of transcripts, never from the page.
+- A new session starts only in a folder the server already knows (a live or past session's).
+  Its first message is passed as one argument after `--`, never through a shell.
+- `claude rm` runs only for a session the server lists as a finished background one.
+- Keys are typed into a session (REMOTE) only when the server just saw it idle, in its own tmux
+  pane, and the text typed is fixed: `/remote-control`.
 
 ## Context percent
 
@@ -185,6 +218,10 @@ bytes each) until deleted by hand.
 - Resuming needs tmux with a terminal attached (`tmux attach`). Without tmux it says so and
   does nothing.
 - Search matches one phrase exactly (any case): no word order, no typos.
+- LOG works only while a background session runs: `claude logs` keeps no output once it ends.
+- Whether `claude respawn --all` waits for a turn in progress is not documented; RESTART warns
+  that one may be cut short.
+- Remote Control with `--bg` is not documented, so REMOTE always opens a tmux window.
 - In a browser, notifications come from the page, so they only arrive while it is open. The Mac
   app sends its own (mac/README.md).
 - Each poll starts the `claude` CLI (about 0.2s of CPU). Raise `CS_POLL_MS` if that is too much.
@@ -192,8 +229,10 @@ bytes each) until deleted by hand.
 ## Security
 
 The server listens on 127.0.0.1 only. It rejects requests whose `Host` is not this server, and
-the endpoints that act (`POST /api/focus`, `POST /api/resume`, `POST /api/stop`) need a JSON
+the endpoints that act (`POST /api/focus`, `resume`, `fork`, `remote`, `stop`,
+`remove`, `start`, `respawn`) need a JSON
 content type and a
 custom header, which other websites cannot send. No command is ever built from text the page
-sends. `GET /api/search` returns conversation text, but only to this page: the `Host` check stops
+sends, except a new session's first message, which goes to `claude` as one argument after
+`--`. `GET /api/search` and `GET /api/logs` return conversation text, but only to this page: the `Host` check stops
 other sites from reading it through DNS rebinding.

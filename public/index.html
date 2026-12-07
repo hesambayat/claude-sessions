@@ -27,6 +27,19 @@
     <dot-text id="link" class="link" inline font="small">CONNECTING</dot-text>
     <dot-text id="summary" class="summary" font="small" align="end"></dot-text>
     <dot-text id="clock" class="clock" inline font="small"></dot-text>
+    <!-- The header's buttons. On a narrow board they take a row of their own and wrap. -->
+    <div class="controls">
+    <button id="doctor" class="control warn" type="button" hidden>
+      <dot-text id="doctor-text" inline font="small">! DOCTOR</dot-text>
+    </button>
+    <button id="respawn" class="control warn" type="button" hidden
+      aria-label="Restart the background sessions on the installed Claude Code. Press twice: the first press asks.">
+      <dot-text id="respawn-text" inline font="small">RESTART</dot-text>
+    </button>
+    <button id="start-open" class="control" type="button" aria-expanded="false" aria-controls="start"
+      aria-label="Start a new session (shortcut: n)">
+      <dot-text id="start-open-text" inline font="small">NEW</dot-text>
+    </button>
     <button id="search-open" class="control" type="button" aria-expanded="false" aria-controls="search"
       aria-label="Search all sessions, ended ones too (shortcut: /)">
       <dot-text id="search-open-text" inline font="small">SEARCH</dot-text>
@@ -34,6 +47,7 @@
     <button id="notify" class="control" type="button" hidden aria-label="Notify me when a session needs me">
       <dot-text id="notify-text" inline font="small">NOTIFY ME</dot-text>
     </button>
+    </div>
   </header>
   <div class="rule" aria-hidden="true"></div>
 
@@ -66,6 +80,48 @@
     </label>
     <dot-text id="search-status" class="search-status" font="small" role="status"></dot-text>
     <div id="results" class="results" role="list"></div>
+  </section>
+
+  <!-- A new session: the first message (drawn like the search field), how it runs, and a
+       folder a session has run in. -->
+  <section id="start" class="search start" aria-label="Start a new session" hidden>
+    <label class="field">
+      <dot-text class="prompt" inline aria-hidden="true">&gt;</dot-text>
+      <dot-text id="start-text" class="query" fit="clip-start" aria-hidden="true"></dot-text>
+      <input id="start-input" type="text" autocomplete="off" spellcheck="false" maxlength="4000"
+        aria-label="First message for the new session (optional)" aria-describedby="start-status">
+    </label>
+    <div class="choices" role="group" aria-label="How it runs">
+      <button id="start-background" class="choice" type="button" aria-pressed="true"
+        aria-label="In the background: it keeps going with no terminal open">
+        <dot-text inline font="small">BACKGROUND</dot-text>
+      </button>
+      <button id="start-tmux" class="choice" type="button" aria-pressed="false"
+        aria-label="In a new tmux window">
+        <dot-text inline font="small">TMUX</dot-text>
+      </button>
+      <button id="start-remote" class="choice" type="button" aria-pressed="false"
+        aria-label="With Remote Control, to follow it from claude.ai/code or the Claude app. It opens in tmux.">
+        <dot-text inline font="small">REMOTE</dot-text>
+      </button>
+      <button id="start-go" class="choice go" type="button" aria-label="Start it (Enter)">
+        <dot-text inline font="small">START</dot-text>
+      </button>
+    </div>
+    <dot-text id="start-status" class="search-status" font="small" role="status"></dot-text>
+    <div id="folders" class="results folders" role="radiogroup" aria-label="Folder"></div>
+  </section>
+
+  <!-- A background session's latest output (claude logs), read again every few seconds. -->
+  <section id="logs" class="search logs" aria-label="Session output" hidden>
+    <div class="logs-head">
+      <dot-text id="logs-title" class="logs-title" fit="marquee"></dot-text>
+      <button id="logs-close" class="control" type="button" aria-label="Back to the board (Esc)">
+        <dot-text inline font="small">CLOSE</dot-text>
+      </button>
+    </div>
+    <dot-text id="logs-status" class="search-status" font="small" role="status"></dot-text>
+    <div id="logs-lines" class="panel logs-lines" aria-label="Latest output"></div>
   </section>
 
   <div id="problem" class="panel problem" role="alert" hidden></div>

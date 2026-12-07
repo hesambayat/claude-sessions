@@ -46,12 +46,17 @@ export function isCrossSite(req) {
   return Boolean(site) && site !== 'same-origin' && site !== 'none';
 }
 
-// The session id a POST names, or null when the body is not JSON with a well-formed id.
-export async function readSessionId(req) {
+// A POST's JSON body as an object, or null when it is not one.
+export async function readJson(req) {
   try {
-    const { sessionId } = JSON.parse(await readBody(req));
-    return typeof sessionId === 'string' && SESSION_ID.test(sessionId) ? sessionId : null;
+    const body = JSON.parse(await readBody(req));
+    return body !== null && typeof body === 'object' && !Array.isArray(body) ? body : null;
   } catch {
     return null;
   }
+}
+
+/** A well-formed session id from untrusted input, or null. */
+export function sessionIdOf(value) {
+  return typeof value === 'string' && SESSION_ID.test(value) ? value : null;
 }

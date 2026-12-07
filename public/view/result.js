@@ -10,6 +10,13 @@ import { ago, caps, fold, shortId, shortPath } from './text.js';
 
 // The strings one search result shows. A result is a session that left a transcript: it may
 // still be live, or have ended and open again with --resume.
+// What a search result can do besides opening, left of its id button, in that order:
+// - fork: continue it under a new id in a new tmux window; the original stays as it was;
+// - clear: take a finished background session off Claude Code's list (asks first).
+export function resultActions(result) {
+  return result.finishedBackground ? ['clear', 'fork'] : ['fork'];
+}
+
 export function resultView(result, { home = '', now = Date.now() } = {}) {
   const title = String(result.title || '').trim() || String(result.sessionId || '').slice(0, 8);
   const path = shortPath(result.cwd || '', home);
@@ -26,6 +33,7 @@ export function resultView(result, { home = '', now = Date.now() } = {}) {
   const doing = state && STATES[state].plain.toLowerCase();
   return {
     live: Boolean(result.live),
+    actions: resultActions(result),
     state,
     name: fold(title),
     seen: caps(seen),

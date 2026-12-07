@@ -6,8 +6,9 @@ import { measure } from '../matrix/font.js';
 import { boardOrder } from '../view/states.js';
 import { cardView } from '../view/card.js';
 import { post } from './api.js';
-import { copyWidth, idButton, stopWidth, twoPress } from './buttons.js';
+import { copyWidth, idButton, placeCorners, stopWidth, twoPress, wordButton } from './buttons.js';
 import { dot, el, setAttribute, setClass, setHidden, setText } from './dom.js';
+import { showLogs } from './logs.js';
 import { mascotFrame } from './mascots.js';
 import { say, trackActive } from './readout.js';
 import { page, reducedMotion, ui } from './state.js';
@@ -21,7 +22,7 @@ async function focusSession(card) {
   if (card.busy) return; // one request per card at a time, however fast the clicks come
   card.busy = true;
   const { session } = card;
-  const result = await post('/api/focus', session.sessionId);
+  const result = await post('/api/focus', { sessionId: session.sessionId });
   card.busy = false;
   if (result.ok) say(`Focused ${session.name}.`, { bad: false });
   else say(result.message || 'That did not work.');
@@ -32,9 +33,19 @@ async function stopSession(card) {
   card.busy = true;
   const { session } = card;
   say(`Stopping ${session.name}...`, { bad: false, mark: '·' });
-  const result = await post('/api/stop', session.sessionId);
+  const result = await post('/api/stop', { sessionId: session.sessionId });
   card.busy = false;
   say(result.message || (result.ok ? `Stopped ${session.name}.` : 'That did not work.'), { bad: !result.ok });
+}
+
+async function remoteControl(card) {
+  if (card.busy) return;
+  card.busy = true;
+  const { session } = card;
+  say(card.view.remoteOn ? `Opening ${session.name} at claude.ai/code...` : `Turning Remote Control on in ${session.name}...`, { bad: false, mark: '·' });
+  const result = await post('/api/remote', { sessionId: session.sessionId });
+  card.busy = false;
+  say(result.message || (result.ok ? 'Done.' : 'That did not work.'), { bad: !result.ok });
 }
 
 function buildCard(sessionId) {
@@ -63,7 +74,17 @@ function buildCard(sessionId) {
   };
   parts.stop.type = 'button';
   parts.stop.append(parts.stopText);
-  slot.append(node, parts.stop, parts.id.button);
+  // LOG: a background session's latest output, in place of the board (ui/logs.js).
+  parts.log = wordButton('☰', 'log', '', { icon: true, press: () => showLogs(card.session, parts.log.button) });
+  // REMOTE: turns Remote Control on in an interactive session in tmux, on the second press.
+  parts.remote = wordButton('📡', 'remote', '', {
+    icon: true,
+    now: () => card.view.remoteOn, // on already: opens its page, nothing to confirm
+    confirm: () =>
+      say(`Press the Remote Control button again to type /remote-control into ${card.session.name}. Only while it is idle; a draft in its prompt would be sent with it.`, { bad: false, mark: '!' }),
+    press: () => remoteControl(card),
+  });
+  slot.append(node, parts.id.button, parts.remote.button, parts.log.button, parts.stop);
   parts.meter.setAttribute('scale', '3');
   parts.meter.setAttribute('aria-hidden', 'true'); // the button's label already says the number
   const value = el('span', 'ctx-value');
@@ -101,11 +122,32 @@ function patchCard(card, session, view) {
   setAttribute(node, 'aria-label', view.label);
   setHidden(parts.stop, !view.stoppable);
   setAttribute(parts.stop, 'aria-label', `Stop ${session.name}. Press twice: the first press asks.`);
+  setHidden(parts.log.button, !view.hasLogs);
+  setHidden(parts.remote.button, !view.remotable);
+  parts.remote.button.classList.toggle('on', view.remoteOn);
+  parts.remote.button.dataset.hint = view.remoteOn
+    ? `Remote Control is on in ${session.name} · press to open it at claude.ai/code`
+    : `Remote Control is off: types /remote-control into ${session.name} · press twice`;
+  setAttribute(
+    parts.remote.button,
+    'aria-label',
+    view.remoteOn
+      ? `Remote Control is on in ${session.name}. Press to open it at claude.ai/code.`
+      : `Turn Remote Control on in ${session.name}: types /remote-control into it, to follow it from claude.ai/code or the Claude app. Press twice: the first press asks.`,
+  );
+  setAttribute(parts.log.button, 'aria-label', `Show the latest output of ${session.name}`);
+  parts.log.button.dataset.hint = `Log: the latest output of ${session.name}`;
   parts.id.show(session.sessionId, view.shortId, session.name);
   // STOP sits in the corner, 3 dots in from the card's edge, as wide as SURE? so its second
-  // word moves nothing; the id button sits 2 dots left of it, or in the corner without it.
+  // word moves nothing; LOG and then the id button sit 2 dots apart left of it, or the id in
+  // the corner alone.
   parts.stop.style.width = `calc(var(--u) * ${stopWidth()})`;
-  parts.id.button.style.right = `calc(var(--u) * ${view.stoppable ? 3 + stopWidth() + 2 : 3})`;
+  const cornersWidth = placeCorners([
+    ...(view.stoppable ? [{ button: parts.stop, width: stopWidth() }] : []),
+    ...(view.hasLogs ? [parts.log] : []),
+    ...(view.remotable ? [parts.remote] : []),
+    { button: parts.id.button, width: copyWidth(view.shortId) },
+  ]);
 
   const line = (part, text) => {
     setText(part, text);
@@ -133,13 +175,14 @@ function patchCard(card, session, view) {
   }
   setHidden(parts.usage, view.sizes.length === 0);
   line(parts.where, view.where);
-  // The last line shares its row with the corner buttons (the id, and STOP on a background
-  // session). Text never runs under them: a line that does not fit beside them is blanked,
-  // its row kept so nothing above moves down into the buttons. With STOP the line is not
-  // shown at all (styles/cards.css), so only the id needs room here.
-  const buttons = 3 + copyWidth(view.shortId);
-  const room = page.dots.card - CARD_PADDING - buttons - 3;
-  setText(parts.seen, measure(view.seen, { font: 'small' }) <= room ? view.seen : '');
+  // The last line shares its row with the corner buttons (the id, and the icons and STOP).
+  // Text never runs under them: a line that does not fit beside them gets shorter
+  // ("ACTIVE 3M AGO", then "3M AGO", then "3M"; "JUST NOW" ends as "NOW"), and is blanked when
+  // even that does not fit, its row kept so nothing above moves down into the buttons.
+  const room = page.dots.card - CARD_PADDING - cornersWidth - 3;
+  const bare = view.seen.replace(/^\S+ /, '');
+  const seen = [view.seen, bare, bare.replace(/ AGO$|^JUST /, '')].find((text) => measure(text, { font: 'small' }) <= room) || '';
+  setText(parts.seen, seen);
   setHidden(parts.seen, false);
 
   const metered = view.percent !== null;
@@ -181,6 +224,7 @@ export function renderCards(sessions, home) {
   for (const [sessionId, card] of cards) {
     if (wanted.has(sessionId)) continue;
     card.disarmStop();
+    card.parts.remote.disarm();
     card.slot.remove();
     cards.delete(sessionId);
     if (page.hovered === card) page.hovered = null;

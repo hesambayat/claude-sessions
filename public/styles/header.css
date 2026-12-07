@@ -46,5 +46,13 @@
   --frame: var(--dim);
 }
 .control:hover, .control[aria-expanded='true'] { color: var(--lit); --frame: var(--lit); }
-/* Two controls side by side: the first takes the free space, the next sits a gap after it. */
-.control + .control { margin-left: calc(var(--u) * 4); }
+/* The controls sit together at the right end of the strip, a gap apart. */
+.controls { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(var(--u) * 11) calc(var(--u) * 4); margin-left: auto; }
+.controls > .control { margin-left: 0; }
+/* On a narrow board they take a row of their own under the title, and wrap in it: a control
+   overhangs its 5 rows by 5 dots each way, so wrapped rows stand 11 dots apart. */
+.narrow .controls { flex-basis: 100%; justify-content: flex-start; margin-top: calc(var(--u) * 2); }
+/* Upkeep of Claude Code itself (ui/upkeep.js): accent, so it reads as something to look at. */
+.control.warn { color: var(--accent); --frame: var(--accent-faint); }
+.control.warn:hover, .control.warn:focus-visible { color: var(--accent-soft); --frame: var(--accent); }
+.control.warn.armed { color: var(--lit); --frame: var(--accent); }

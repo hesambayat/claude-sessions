@@ -2,16 +2,20 @@
 // Local dashboard for Claude Code sessions. Listens on 127.0.0.1 only.
 //
 // The routes are here; what each one does lives in server/: files.js (the page), snapshot.js
-// (polling and the event stream), search.js, actions.js (the POSTs), http.js (request checks).
+// (polling and the event stream), search.js, logs.js, folders.js, health.js (claude doctor),
+// actions.js (the POSTs), http.js (request checks).
 
 import http from 'node:http';
-import { demoSnapshot, isDemoSessionId } from './lib/demo.js';
+import { demoPast, demoSnapshot, isDemoSessionId } from './lib/demo.js';
 import { pastSessions } from './lib/past.js';
 import { errorText } from './lib/run.js';
 import { actions } from './server/actions.js';
 import { HOST, PORT } from './server/config.js';
 import { servePageFile } from './server/files.js';
-import { isCrossSite, isLocalRequest, isTrustedPost, readSessionId, sendJson } from './server/http.js';
+import { knownFolders, latestFolders } from './server/folders.js';
+import { startHealthChecks } from './server/health.js';
+import { isCrossSite, isLocalRequest, isTrustedPost, readJson, sendJson } from './server/http.js';
+import { logsAnswer } from './server/logs.js';
 import { searchAnswer } from './server/search.js';
 import { currentSnapshot, pollOnce, subscribe } from './server/snapshot.js';
 
@@ -50,15 +54,30 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, await searchAnswer(searchParams, demo));
     }
 
+    if (req.method === 'GET' && pathname === '/api/logs') {
+      const [status, body] = await logsAnswer(searchParams);
+      return sendJson(res, status, body);
+    }
+
+    if (req.method === 'GET' && pathname === '/api/folders') {
+      const folders =
+        demo !== null
+          ? latestFolders(demoPast().map((entry) => ({ cwd: entry.cwd, at: entry.lastAt }))).map(([cwd, lastAt]) => ({ cwd, lastAt }))
+          : await knownFolders();
+      return sendJson(res, 200, { folders, home: demo !== null ? '/Users/demo' : currentSnapshot().home });
+    }
+
     const action = req.method === 'POST' && actions[pathname];
     if (action) {
       if (!isTrustedPost(req)) return sendJson(res, 403, { ok: false, message: 'Forbidden' });
-      const sessionId = await readSessionId(req);
-      if (!sessionId) return sendJson(res, 400, { ok: false, message: 'Expected JSON with a sessionId.' });
-      if (isDemoSessionId(sessionId)) return sendJson(res, 200, { ok: true, message: action.demo });
+      const body = await readJson(req);
+      const input = body && action.input(body);
+      if (!input) return sendJson(res, 400, { ok: false, message: action.expects || 'Expected JSON with a sessionId.' });
+      // A demo page asks with demo: true, or names a demo session: it is answered in words only.
+      if (body.demo === true || isDemoSessionId(input.sessionId)) return sendJson(res, 200, { ok: true, message: action.demo });
       await pollOnce();
-      const [status, body] = await action.run(sessionId);
-      return sendJson(res, status, body);
+      const [status, answer] = await action.run(input);
+      return sendJson(res, status, answer);
     }
 
     return sendJson(res, 404, { ok: false, message: 'Not found' });
@@ -90,4 +109,6 @@ server.listen(PORT, HOST, () => {
   // Read every transcript once in the background, so the first search does not wait for it.
   // Later searches read only what was added.
   setTimeout(() => pastSessions().catch(() => {}), INDEX_WARM_DELAY_MS).unref();
+  // A changed doctor report goes out with the next snapshot, at once.
+  startHealthChecks(() => pollOnce());
 });

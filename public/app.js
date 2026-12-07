@@ -18,8 +18,12 @@ import { measureWindow } from './ui/layout.js';
 import { connect } from './ui/live.js';
 import { MASCOT_FRAME_MS, stepMascots } from './ui/mascots.js';
 import { announce, initNotifyButton } from './ui/notifications.js';
-import { renderReadout, snapReadout } from './ui/readout.js';
+import { initButtonHints, renderReadout, snapReadout } from './ui/readout.js';
+import { initLogs } from './ui/logs.js';
 import { initSearch, relayoutResults } from './ui/search.js';
+import { initStart } from './ui/start.js';
+import { initUpkeep, renderUpkeep } from './ui/upkeep.js';
+import { initViews } from './ui/views.js';
 import { page, reducedMotion, root, ui } from './ui/state.js';
 
 function render() {
@@ -31,6 +35,7 @@ function render() {
     renderCards(shown, latest.home);
     setHidden(ui.empty, shown.length > 0 || Boolean(latest.error));
   }
+  renderUpkeep();
   renderStatus();
 }
 
@@ -44,7 +49,12 @@ function resize() {
   renderStatus();
 }
 
+initViews();
+initButtonHints();
 initSearch();
+initStart();
+initLogs();
+initUpkeep();
 initNotifyButton();
 ui.summary.addEventListener('dot-truncated', (event) => ui.summary.classList.toggle('cut', event.detail.truncated));
 buildGrid();

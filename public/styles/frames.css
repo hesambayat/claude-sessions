@@ -6,7 +6,7 @@
    --frame-width (in dots) thickens the edges inward; the corners keep their shape.
    The box itself is clipped to the same stepped outline, so a flooded tile is rounded too. */
 
-.card, .control, .panel, .empty, .field, .result, .corner {
+.card, .control, .panel, .empty, .field, .result, .corner, .choice, .folder {
   clip-path: polygon(
     calc(var(--u) * 2) 0, calc(100% - var(--u) * 2) 0, calc(100% - var(--u) * 2) var(--u),
     calc(100% - var(--u)) var(--u), calc(100% - var(--u)) calc(var(--u) * 2), 100% calc(var(--u) * 2),
@@ -18,7 +18,7 @@
   );
 }
 
-.card::before, .control::before, .panel::before, .empty::before, .field::before, .result::before, .corner::before {
+.card::before, .control::before, .panel::before, .empty::before, .field::before, .result::before, .corner::before, .choice::before, .folder::before {
   content: '';
   position: absolute;
   inset: 0;

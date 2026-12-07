@@ -57,3 +57,10 @@ test('search result: snippet in three parts, meta line, and what a press does', 
   assert.equal(live.hit, '');
   assert.match(live.label, /bring its terminal/);
 });
+
+test('search result actions: fork always; clear for finished background ones', () => {
+  const ended = { sessionId: 'e1', title: 'old work', live: false };
+  assert.deepEqual(resultView(ended).actions, ['fork']);
+  assert.deepEqual(resultView({ ...ended, live: true, attention: 'running' }).actions, ['fork']);
+  assert.deepEqual(resultView({ ...ended, finishedBackground: true }).actions, ['clear', 'fork']);
+});

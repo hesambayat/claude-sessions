@@ -13,6 +13,7 @@ const HINT = 'Start claude in a terminal and it shows up here.';
 export function fitHeader(narrow) {
   setText(ui.title, narrow ? 'SESSIONS' : 'CLAUDE SESSIONS');
   setText(ui.notifyText, narrow ? 'NOTIFY' : 'NOTIFY ME');
+  setText(ui.doctorText, narrow ? '!' : '! DOCTOR');
   setAttribute(ui.needsCount, 'scale', narrow ? '3' : '5');
   setAttribute(ui.needsLabel, 'scale', narrow ? '1' : '2');
   setAttribute(ui.runningCount, 'scale', narrow ? '2' : '3');

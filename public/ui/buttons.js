@@ -10,24 +10,32 @@ import { say } from './readout.js';
 // Returns a function that takes the question back.
 const CONFIRM_MS = 4000;
 
-export function twoPress(button, text, word, { ask, act }) {
+// `word` is the button's own word, or a function that gives it (for a word with a count).
+// `armed` is what it shows between the presses: SURE?, or for an icon the icon itself (its
+// colour says it is armed), so its width never changes.
+// `now()`, when given and true at a press, acts at once without asking.
+export function twoPress(button, text, word, { ask, act, armed: armedText = 'SURE?', now }) {
   let armed = false;
   let timer = 0;
   const disarm = () => {
     clearTimeout(timer);
     armed = false;
-    setText(text, word);
+    setText(text, typeof word === 'function' ? word() : word);
     button.classList.remove('armed');
   };
   button.addEventListener('click', (event) => {
     event.stopPropagation();
+    if (!armed && now?.()) {
+      act();
+      return;
+    }
     if (armed) {
       disarm();
       act();
       return;
     }
     armed = true;
-    setText(text, 'SURE?');
+    setText(text, armedText);
     button.classList.add('armed');
     ask();
     clearTimeout(timer);
@@ -51,7 +59,50 @@ export function copyWidth(shortId) {
   return idTextWidth(shortId) + 6;
 }
 
-export const stopWidth = () => measure('SURE?', { font: 'small' }) + 6;
+export const stopWidth = () => wordWidth('SURE?');
+
+/** A framed corner button's width for a word: the text and 3 dots each side. */
+export function wordWidth(word) {
+  return measure(word, { font: 'small' }) + 6;
+}
+
+/**
+ * A small framed button with one word, for a card's or a search result's corner. `press()` runs
+ * on a click; with `confirm`, only on a second click (see twoPress), and the first runs
+ * `confirm()` to say what will happen. Returns { button, width, disarm }.
+ */
+export function wordButton(word, className, label, { press, confirm, icon = false, now }) {
+  const button = el('button', `corner word ${className}`);
+  button.type = 'button';
+  button.setAttribute('aria-label', label);
+  const text = dot('', { font: 'small', inline: '' }, word);
+  button.append(text);
+  // An icon asks without a word, so it keeps its own width; a word widens to fit SURE?.
+  const width = confirm && !icon ? Math.max(wordWidth(word), stopWidth()) : wordWidth(word);
+  button.style.width = `calc(var(--u) * ${width})`;
+  let disarm = () => {};
+  if (confirm) disarm = twoPress(button, text, word, { ask: confirm, act: press, now, ...(icon ? { armed: word } : {}) });
+  else {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      press();
+    });
+  }
+  return { button, width, disarm };
+}
+
+/**
+ * Places corner buttons in a row along the bottom edge, the first at the right, 3 dots in from
+ * the edge and 2 dots apart. Returns how many dots they take from the right edge.
+ */
+export function placeCorners(items) {
+  let right = 3;
+  for (const { button, width } of items) {
+    button.style.right = `calc(var(--u) * ${right})`;
+    right += width + 2;
+  }
+  return right - 2;
+}
 
 export function idButton(className) {
   const button = el('button', `corner id ${className}`);

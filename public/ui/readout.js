@@ -11,6 +11,8 @@ const LOST = 'Offline: no connection to the dashboard server. Start it with npm 
 
 let notice = null; // { text, bad }: the result of the last click, shown for a few seconds
 let noticeTimer = null;
+// The button under the pointer and the one with the keyboard: the readout says what it does.
+const control = { hovered: null, focused: null };
 
 // See styles/readout.css: keeps the fixed readout line on the page's grid at any scroll position.
 export function snapReadout() {
@@ -20,15 +22,28 @@ export function snapReadout() {
   if (off !== shift) root.style.setProperty('--snap', String(off));
 }
 
-// What the readout line says, most urgent first: the result of a click, then the card under
-// the pointer or keyboard, then standing trouble, then a quiet hint.
+// The quiet hint for each view in place of the board.
+const VIEW_HINTS = {
+  search: 'PRESS A RESULT TO OPEN IT · ESC CLOSES SEARCH',
+  logs: 'ITS LATEST OUTPUT, READ AGAIN EVERY 2 SECONDS · ESC GOES BACK',
+  start: 'ENTER STARTS IT · ESC GOES BACK',
+};
+
+// What a button does, in words: its data-hint, or else its accessible label.
+const hintOf = (button) => button?.isConnected && !button.hidden ? button.dataset.hint || button.getAttribute('aria-label') || '' : '';
+
+// What the readout line says, most urgent first: the result of a click, then what the button
+// under the pointer or keyboard does, then the card under it, then standing trouble (the
+// connection, then the last read), then a quiet hint.
 function readoutModel() {
   if (notice) return { message: `${notice.mark || (notice.bad ? '×' : '✓')} ${notice.text}`, tone: notice.bad ? 'bad' : 'good', live: true };
+  const does = hintOf(control.hovered) || hintOf(control.focused);
+  if (does) return { does };
   const card = page.hovered || page.focused;
   if (card?.view && card.node.isConnected) return { card: card.view.full };
   if (page.lost) return { message: `× ${LOST}`, tone: 'bad', live: true };
   if (page.latest?.error && page.latest.sessions.length) return { message: `× ${page.latest.error}`, tone: 'bad', live: true };
-  if (page.searchOpen) return { hint: 'PRESS A RESULT TO OPEN IT · ESC CLOSES SEARCH' };
+  if (page.view) return { hint: VIEW_HINTS[page.view] };
   if (!page.latest || page.latest.sessions.length === 0) return {};
   const long = 'POINT AT A CARD OR FOCUS IT TO READ ITS FULL NAME, FOLDER AND BRANCH HERE';
   return { hint: measure(long, { font: 'small' }) <= page.dots.board ? long : 'FOCUS A CARD TO READ IT IN FULL' };
@@ -82,6 +97,12 @@ export function renderReadout() {
         });
         cardRows = [node];
       }
+    } else if (model.does) {
+      // What a button does, in the small caps of the other hints: one line, scrolling when it
+      // is longer than the board (cut instead when motion is unwelcome).
+      const text = fold(model.does.toUpperCase(), 'small');
+      const fits = measure(text, { font: 'small' }) <= width;
+      cardRows = [dot('line hint', { font: 'small', ...(fits ? {} : { fit: still ? 'clip' : 'marquee', active: '' }) }, text)];
     } else if (model.hint) {
       cardRows = [dot('line hint', { font: 'small' }, model.hint)];
     }
@@ -114,4 +135,25 @@ export function trackActive(node, item, apply) {
     renderReadout();
   };
   for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) node.addEventListener(type, sync);
+}
+
+// Every button but a card or a search result (those show their session in full instead) says
+// what it does here while it has the pointer or the keyboard. One listener for the whole page,
+// so buttons made later need nothing of their own.
+export function initButtonHints() {
+  const buttonOf = (target) => {
+    const button = target instanceof Element ? target.closest('button') : null;
+    return button && !button.matches('.card, .result') ? button : null;
+  };
+  const track = (key, button) => {
+    if (control[key] === button) return;
+    control[key] = button;
+    renderReadout();
+  };
+  document.addEventListener('pointerover', (event) => track('hovered', buttonOf(event.target)));
+  document.addEventListener('pointerleave', () => track('hovered', null));
+  document.addEventListener('focusin', (event) => track('focused', buttonOf(event.target)));
+  document.addEventListener('focusout', (event) => track('focused', buttonOf(event.relatedTarget)));
+  // A press can change what a button does (NEW becomes CLOSE): say it again.
+  document.addEventListener('click', () => setTimeout(renderReadout));
 }

@@ -17,6 +17,11 @@ const ui = {
   readout: $('readout'), readoutCard: $('readout-card'), notice: $('notice'),
   searchOpen: $('search-open'), searchOpenText: $('search-open-text'), search: $('search'),
   searchInput: $('search-input'), searchText: $('search-text'), searchStatus: $('search-status'), results: $('results'),
+  startOpen: $('start-open'), startOpenText: $('start-open-text'), start: $('start'),
+  startInput: $('start-input'), startText: $('start-text'), startStatus: $('start-status'), folders: $('folders'),
+  startBackground: $('start-background'), startTmux: $('start-tmux'), startRemote: $('start-remote'), startGo: $('start-go'),
+  logs: $('logs'), logsTitle: $('logs-title'), logsClose: $('logs-close'), logsStatus: $('logs-status'), logsLines: $('logs-lines'),
+  respawn: $('respawn'), respawnText: $('respawn-text'), doctor: $('doctor'), doctorText: $('doctor-text'),
 };
 
 export { root, compact, reducedMotion, ui };
@@ -27,5 +32,5 @@ export const page = {
   dots: { pitch: 3, board: 125, card: 120, narrow: true, lines: 2 }, // the grid in dots (layout.js)
   hovered: null, // the card or result under the pointer (readout.js trackActive; cleared by cards.js, search.js)
   focused: null, // the card or result with the keyboard (readout.js trackActive; cleared by cards.js, search.js)
-  searchOpen: false, // search replaces the board (search.js)
+  view: null, // the view shown in place of the board: search, logs or start (views.js)
 };
