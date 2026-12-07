@@ -112,8 +112,11 @@ frames drawn as lit dots on it. It has no dependencies.
   in its prompt would be sent along. Whether it is on is read from
   `~/.claude/sessions/<pid>.json` (`bridgeSessionId`), a file internal to Claude Code; all
   knowledge of it is in `lib/remote.js`.
-- **Log** (background sessions): the log icon (☰) on the card shows the session's latest terminal
-  output (`claude logs <id>`) in place of the board, read again every 2 seconds. Esc goes back.
+- **Background sessions**: a press on the card shows the session's latest terminal output
+  (`claude logs <id>`, replayed from its raw screen output by `lib/screen.js`) in place of the
+  board, read again every 2 seconds. ATTACH there opens it in a terminal: its pane if one shows
+  it already, else `claude attach <id>` in a new tmux window. So a stray click never attaches.
+  Esc goes back.
 - **Worktree**: a session in a linked git worktree says so beside its branch.
 - **Upkeep of Claude Code**: DOCTOR shows in the header when `claude doctor` reports a problem
   (checked 10 seconds after start, then every 6 hours); a press says what. RESTART shows when

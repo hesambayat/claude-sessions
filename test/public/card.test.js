@@ -151,11 +151,12 @@ test('card: a background session opens with attach and can be stopped', () => {
   const closed = cardView({ ...base, tty: null, location: null }, { home: '/', now: NOW });
   assert.equal(closed.canFocus, true);
   assert.equal(closed.stoppable, true);
-  assert.equal(closed.where, 'OPENS IN TMUX · BACKGROUND');
-  assert.match(closed.label, /new tmux window/);
+  // A press shows its output: attaching is a step of its own (ATTACH, in the log view).
+  assert.equal(closed.where, 'BACKGROUND');
+  assert.match(closed.label, /read its latest output; attach to it from there/);
   const open = cardView({ ...base, tty: '/dev/ttys002', location: 'tmux agents:0.0' }, { home: '/', now: NOW });
   assert.equal(open.where, 'TMUX AGENTS:0.0 · BACKGROUND');
-  assert.match(open.label, /bring its terminal/);
+  assert.match(open.label, /read its latest output/);
   assert.equal(cardView({ ...base, kind: 'interactive', tty: '/dev/ttys001' }, { home: '/', now: NOW }).stoppable, false);
 });
 

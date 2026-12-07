@@ -24,7 +24,7 @@ const ui = {
   startOpen: $('start-open'), startOpenText: $('start-open-text'), start: $('start'),
   startInput: $('start-input'), startText: $('start-text'), startStatus: $('start-status'), folders: $('folders'),
   startBackground: $('start-background'), startTmux: $('start-tmux'), startRemote: $('start-remote'), startGo: $('start-go'),
-  logs: $('logs'), logsTitle: $('logs-title'), logsClose: $('logs-close'), logsStatus: $('logs-status'), logsLines: $('logs-lines'),
+  logs: $('logs'), logsTitle: $('logs-title'), logsClose: $('logs-close'), logsAttach: $('logs-attach'), logsStatus: $('logs-status'), logsLines: $('logs-lines'),
   respawn: $('respawn'), respawnText: $('respawn-text'), doctor: $('doctor'), doctorText: $('doctor-text'),
 };
 

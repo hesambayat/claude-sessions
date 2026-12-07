@@ -25,7 +25,7 @@ export function snapReadout() {
 // The quiet hint for each view in place of the board.
 const VIEW_HINTS = {
   search: 'PRESS A RESULT TO OPEN IT · ESC CLOSES SEARCH',
-  logs: 'ITS LATEST OUTPUT, READ AGAIN EVERY 2 SECONDS · ESC GOES BACK',
+  logs: 'ITS LATEST OUTPUT, READ AGAIN EVERY 2 SECONDS · ATTACH TO TALK TO IT · ESC GOES BACK',
   start: 'ENTER STARTS IT · ESC GOES BACK',
 };
 

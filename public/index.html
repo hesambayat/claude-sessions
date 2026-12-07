@@ -112,10 +112,14 @@
     <div id="folders" class="results folders" role="radiogroup" aria-label="Folder"></div>
   </section>
 
-  <!-- A background session's latest output (claude logs), read again every few seconds. -->
+  <!-- A background session's latest output (claude logs), read again every few seconds, and
+       ATTACH, to open it in a terminal. -->
   <section id="logs" class="search logs" aria-label="Session output" hidden>
     <div class="logs-head">
       <dot-text id="logs-title" class="logs-title" fit="marquee"></dot-text>
+      <button id="logs-attach" class="control" type="button" data-hint="Attach: open this session in a terminal, to talk to it">
+        <dot-text inline font="small">ATTACH</dot-text>
+      </button>
       <button id="logs-close" class="control" type="button" aria-label="Back to the board (Esc)">
         <dot-text inline font="small">CLOSE</dot-text>
       </button>

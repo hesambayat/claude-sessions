@@ -1,15 +1,18 @@
 // The logs view: a running background session's latest terminal output (`claude logs`), read
-// again every few seconds while it is open. Opened from the LOG button on its card.
+// again every few seconds while it is open. Opened by a press on its card. ATTACH opens the
+// session in a terminal (its pane if one shows it already, else a new tmux window): the one
+// way the board attaches to a background session, so it only happens when asked for.
 
 import { measure } from '../matrix/font.js';
 import { logView } from '../view/logs.js';
-import { get } from './api.js';
+import { get, post } from './api.js';
 import { dot, setText } from './dom.js';
+import { say } from './readout.js';
 import { page, ui } from './state.js';
 import { defineView, showView } from './views.js';
 
 const REFRESH_MS = 2000;
-const logs = { session: null, timer: 0, sequence: 0, lines: [], returnTo: null };
+const logs = { session: null, timer: 0, sequence: 0, lines: [], returnTo: null, busy: false };
 
 async function refresh() {
   const sequence = (logs.sequence += 1);
@@ -39,6 +42,18 @@ function renderLines(lines) {
   });
 }
 
+// Opens the session in a terminal. Once it has, the board is back; on a failure the log stays.
+async function attach() {
+  if (logs.busy) return;
+  logs.busy = true;
+  const { name, sessionId } = logs.session;
+  say(`Attaching to ${name}...`, { bad: false, mark: '·' });
+  const answer = await post('/api/focus', { sessionId });
+  logs.busy = false;
+  if (answer.ok && page.view === 'logs') showView(null);
+  say(answer.message || (answer.ok ? `Attached to ${name}.` : 'That did not work.'), { bad: !answer.ok });
+}
+
 /** Shows a session's output in place of the board. `returnTo` gets the keyboard back after. */
 export function showLogs(session, returnTo) {
   logs.session = session;
@@ -66,4 +81,5 @@ export function initLogs() {
     },
   });
   ui.logsClose.addEventListener('click', () => showView(null));
+  ui.logsAttach.addEventListener('click', attach);
 }
