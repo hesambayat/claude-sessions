@@ -1,7 +1,7 @@
 // Small DOM helpers for the page. Text always goes in through textContent: session data is
 // untrusted and never reaches innerHTML.
 
-import { fold, wrapText } from './view.js';
+import { fold, wrapText } from '../view/text.js';
 
 export function el(tag, className) {
   const node = document.createElement(tag);

@@ -47,7 +47,7 @@ final class BoardModel: ObservableObject {
       let base = try await server.ensureRunning()
       phase = .ready(base)
       boardPage.load(URLRequest(url: base))
-      // The dropdown shows the compact board: smaller dots, short cards (board.css .compact).
+      // The dropdown shows the compact board: smaller dots, short cards (styles/modes.css .compact).
       menuPage.load(URLRequest(url: URL(string: "?compact", relativeTo: base)!.absoluteURL))
       follow(base)
       if let sessionId = pendingFocus {
@@ -245,7 +245,7 @@ final class PageNavigator: NSObject, WKNavigationDelegate {
 }
 
 extension NSColor {
-  /// --screen in board.css, so nothing flashes white before the page draws.
+  /// --screen in styles/base.css, so nothing flashes white before the page draws.
   static let boardScreen = NSColor(red: 5 / 255, green: 14 / 255, blue: 48 / 255, alpha: 1)
 }
 

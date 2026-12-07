@@ -1,4 +1,4 @@
-// The page's requests to the server's actions (server.js `actions`). The custom header and
+// The page's requests to the server's actions (server/actions.js). The custom header and
 // JSON content type make a cross-site request need a preflight, which the server never grants.
 
 const ACTION_HEADER = 'x-claude-sessions';

@@ -121,7 +121,7 @@ final class ServerController {
   }
 
   private func answers() async -> Bool {
-    var request = URLRequest(url: base.appendingPathComponent("board.css"))
+    var request = URLRequest(url: base.appendingPathComponent("index.html"))
     request.timeoutInterval = 1
     guard let (_, response) = try? await URLSession.shared.data(for: request) else { return false }
     return (response as? HTTPURLResponse)?.statusCode == 200

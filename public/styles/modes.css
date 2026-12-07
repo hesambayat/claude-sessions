@@ -1,0 +1,17 @@
+/* ---- Stale: the connection is lost, or the last read failed ---------------------------
+   What is on the board is old. It stays readable but stops looking live. */
+
+.stale .hero, .stale #sessions, .stale .summary { opacity: 0.4; }
+
+/* ---- Compact: the menu bar dropdown of the Mac app (?compact) -------------------------
+   The same board at a 2 px pitch, without the hero (the strip carries the counts), and cards
+   cut to name, state and last activity. Full details stay on the readout line. */
+
+.compact .hero, .compact .clock, .compact #search-open { display: none; }
+/* The counts stay out too. The empty summary keeps its room in the strip. */
+.compact .summary { visibility: hidden; }
+.compact .cards { margin-top: calc(var(--u) * 5); }
+.compact .card { padding: calc(var(--u) * 3) calc(var(--u) * 4); }
+.compact .card .path, .compact .card .branch, .compact .card .spec, .compact .card .ctx,
+.compact .card .usage, .compact .card .where, .compact .card > .spring { display: none; }
+.compact .card .state, .compact .card .seen { margin-top: calc(var(--u) * 2); }

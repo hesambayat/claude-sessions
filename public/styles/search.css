@@ -1,0 +1,61 @@
+/* ---- Search ---------------------------------------------------------------------------- */
+
+.searching .hero, .searching #sessions, .searching #empty, .searching #problem { display: none; }
+.search { display: flex; flex-direction: column; gap: calc(var(--u) * 5); margin-top: calc(var(--u) * 8); }
+.field {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 5) calc(var(--u) * 6);
+  color: var(--lit);
+  cursor: text;
+  --frame: var(--dim);
+}
+.field:focus-within { --frame: var(--lit); }
+.field .prompt { flex: none; color: var(--green); }
+.field .query { flex: 1 1 0; min-width: 0; }
+.field .query.placeholder { color: var(--dim); }
+/* The real input: on top for the pointer and the keyboard, but never seen. */
+.field input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: text;
+}
+.search-status { color: var(--dim); }
+.results { display: flex; flex-direction: column; gap: calc(var(--u) * 3); }
+.result {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--u) * 4);
+  margin: 0;
+  padding: calc(var(--u) * 4);
+  border: 0;
+  background: none;
+  color: var(--dim);
+  text-align: left;
+  cursor: pointer;
+  --frame: var(--faint);
+}
+.result:hover, .result:focus-visible { outline: none; --frame: var(--lit); }
+.result.live.running { --frame: var(--green-faint); }
+.result.live.running:hover, .result.live.running:focus-visible { --frame: var(--green); }
+.result.live.needs_you { --frame: var(--accent-soft); }
+.result.live.needs_you:hover, .result.live.needs_you:focus-visible { --frame: var(--accent); }
+.result .main { display: flex; flex-direction: column; gap: calc(var(--u) * 3); flex: 1 1 0; min-width: 0; }
+.result .side { display: flex; flex-direction: column; align-items: flex-end; flex: none; color: var(--dim); }
+.result .name { color: var(--lit); }
+.result .snippet { gap: 0; color: var(--mid); }
+/* Widths in whole dots, shared out by ui/search.js. */
+.result .snippet > * { flex: none; }
+.result .hit { color: var(--accent); }
+.result.live.running .meta { color: var(--green); }
+.result.live.needs_you .meta { color: var(--accent-soft); }

@@ -1,0 +1,50 @@
+/* ---- Status strip ---------------------------------------------------------------------- */
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: calc(var(--u) * 9) calc(var(--u) * 4);
+  margin-bottom: calc(var(--u) * 7);
+}
+.led {
+  flex: none;
+  width: calc(var(--u) * 3);
+  height: calc(var(--u) * 3);
+  margin-top: var(--u);
+  color: var(--dim);
+  background-image: radial-gradient(circle at center, currentColor 0 var(--r), transparent calc(var(--r) + 0.5px));
+  background-size: var(--u) var(--u);
+  background-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+.led.live { color: var(--green); }
+.led.bad { color: var(--accent); }
+.strip h1 { flex: none; }
+.link { flex: none; color: var(--dim); }
+.link.live { color: var(--green); }
+.link.bad { color: var(--accent); }
+.summary { flex: 1 1 0; min-width: 0; color: var(--dim); }
+/* Counts that do not fit whole are not shown cut: the hero below carries them anyway.
+   Hidden by visibility so the element keeps measuring and comes back when there is room. */
+.summary.cut, .summary.off { visibility: hidden; }
+.clock { flex: none; margin-left: calc(var(--u) * 4); color: var(--mid); }
+
+/* A dot-matrix button: a frame of lit dots around caps. 15 dots tall (45px at pitch 3) for
+   the hand, but it takes only the strip's 5 rows of layout: the rest overhangs into the
+   empty rows above and below, so the strip is the same height with or without it. */
+.control {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  margin: calc(var(--u) * -5) 0 calc(var(--u) * -5) auto;
+  padding: calc(var(--u) * 5) calc(var(--u) * 6);
+  border: 0;
+  background: none;
+  color: var(--mid);
+  cursor: pointer;
+  --frame: var(--dim);
+}
+.control:hover, .control[aria-expanded='true'] { color: var(--lit); --frame: var(--lit); }
+/* Two controls side by side: the first takes the free space, the next sits a gap after it. */
+.control + .control { margin-left: calc(var(--u) * 4); }

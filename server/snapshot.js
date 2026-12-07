@@ -1,0 +1,83 @@
+// The latest reading of the sessions, and the pages it is pushed to. Polling runs only while
+// a page is open.
+
+import { errorText } from '../lib/run.js';
+import { readSessions } from '../lib/sessions.js';
+import { HOME, POLL_MS } from './config.js';
+
+let snapshot = { sessions: [], error: null, home: HOME, polledAt: null };
+let snapshotJson = JSON.stringify(snapshot);
+let lastSent = null; // the last snapshot sent, without its time: an unchanged poll sends nothing
+const clients = new Set();
+let pollTimer = null;
+let polling = null;
+
+// Background sessions that have finished, sessionId -> short id, from the latest poll.
+let endedBackground = new Map();
+
+async function poll() {
+  let next;
+  try {
+    const read = await readSessions();
+    endedBackground = read.endedBackground;
+    next = { sessions: read.sessions, error: null };
+  } catch (error) {
+    const missing = error.code === 'ENOENT';
+    next = {
+      sessions: snapshot.sessions,
+      error: missing
+        ? 'The claude command was not found. Start this app from a shell where `claude` works.'
+        : `Could not read sessions: ${errorText(error)}`,
+    };
+  }
+  snapshot = { ...next, home: HOME, polledAt: Date.now() };
+  // Compare without the timestamp so idle polls send nothing to the page.
+  const comparable = JSON.stringify(next);
+  if (comparable !== lastSent) {
+    lastSent = comparable;
+    snapshotJson = JSON.stringify(snapshot);
+    for (const client of clients) client.write(`data: ${snapshotJson}\n\n`);
+  }
+}
+
+// One poll at a time; callers that arrive mid-poll share its result.
+export function pollOnce() {
+  polling ??= poll().finally(() => {
+    polling = null;
+  });
+  return polling;
+}
+
+// Polling costs a CLI start each time, so it only runs while a page is open.
+function schedule() {
+  if (pollTimer || clients.size === 0) return;
+  pollTimer = setTimeout(async () => {
+    pollTimer = null;
+    await pollOnce();
+    schedule();
+  }, POLL_MS);
+}
+
+/** The latest snapshot: { sessions, error, home, polledAt }. */
+export function currentSnapshot() {
+  return snapshot;
+}
+
+/** A session the latest poll saw live, or undefined. */
+export function liveSession(sessionId) {
+  return snapshot.sessions.find((candidate) => candidate.sessionId === sessionId);
+}
+
+/** The short id of a background session that has finished, or undefined. */
+export function endedBackgroundId(sessionId) {
+  return endedBackground.get(sessionId);
+}
+
+/** Streams every new snapshot to `res` (server-sent events) until the request closes. */
+export async function subscribe(req, res) {
+  clients.add(res);
+  req.on('close', () => clients.delete(res));
+  await pollOnce();
+  res.write(`data: ${snapshotJson}\n\n`);
+  schedule();
+}

@@ -1,4 +1,4 @@
-// When the page sends a notification. The same moments as the Mac app's notifications
+// When the page sends a notification, and what it says. The same moments as the Mac app's notifications
 // (mac/Sources/SessionsBoard/Notifier.swift):
 // - needs you, if it still does NEEDS_YOU_SETTLE_MS later (a prompt that clears itself at once
 //   is not worth one);
@@ -6,6 +6,8 @@
 //   from idle to running: answering a prompt in the middle does not start it again;
 // - never for what was already so when the page opened.
 // No DOM here: the caller decides how to show one, so this can be tested in Node.
+
+import { shortPath } from './text.js';
 
 export const NEEDS_YOU_SETTLE_MS = 5000;
 export const LONG_RUN_MS = 120_000;
@@ -54,4 +56,19 @@ export function createAnnouncer(send, { now = Date.now, setTimer = setTimeout, c
     }
     previous = current;
   };
+}
+
+/**
+ * A notification's text for a session: why it waits (if it does), the end of Claude's latest
+ * reply, then where it is and the id's first 7 characters, e.g. "~/Projects/backend · ⎇ main ·
+ * id 4a1561a". The Mac app writes the same (mac/Sources/SessionsBoard/Notifier.swift), with
+ * the reason as a subtitle.
+ */
+export function notifyBody(session, { home = '', waiting = false } = {}) {
+  const where = [
+    shortPath(session.cwd || '', home),
+    session.branch && `⎇ ${session.branch}`,
+    session.sessionId && `id ${String(session.sessionId).slice(0, 7)}`,
+  ].filter(Boolean).join(' · ');
+  return [waiting && session.waitingFor, session.lastText, where].filter(Boolean).join('\n');
 }

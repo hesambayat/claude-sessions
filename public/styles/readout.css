@@ -1,0 +1,36 @@
+/* ---- Readout line ------------------------------------------------------------------------
+   Fixed to the window while the grid scrolls with the page, so ui/readout.js shifts it up by the
+   part of a cell (--snap) that would otherwise separate its dots from the page's. It hangs
+   one cell below the window's edge so that shift never opens a gap underneath. */
+
+.readout {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--u) * -1);
+  z-index: 2;
+  min-height: calc(var(--u) * (var(--readout) + 1));
+  padding: calc(var(--u) * 4) 0 calc(var(--u) * 4) calc(var(--u) * var(--left));
+  translate: 0 calc(var(--snap, 0) * -1px);
+  color: var(--mid);
+  background-color: var(--screen);
+  background-image:
+    radial-gradient(circle at calc(var(--u) * 0.5) calc(var(--u) * 0.5), var(--faint) 0 var(--r), transparent calc(var(--r) + 0.5px)),
+    radial-gradient(circle at calc(var(--u) * 1.5) calc(var(--u) * 0.5), var(--faint) 0 var(--r), transparent calc(var(--r) + 0.5px)),
+    radial-gradient(circle at center, var(--unlit) 0 var(--r), transparent calc(var(--r) + 0.5px));
+  background-size: calc(var(--u) * 4) var(--u), calc(var(--u) * 4) var(--u), var(--u) var(--u);
+  background-repeat: repeat-x, repeat-x, repeat; /* first two layers: the dashed rule on top */
+}
+.readout-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--u) * 3);
+  width: calc(var(--u) * var(--board));
+}
+.readout-row { display: flex; align-items: flex-start; gap: calc(var(--u) * 8); }
+.readout .full-name { color: var(--lit); }
+.readout .hint { color: var(--dim); margin-top: var(--u); }
+.readout .line { width: calc(var(--u) * var(--board)); }
+.readout .good { color: var(--green); }
+.readout .bad { color: var(--accent); }

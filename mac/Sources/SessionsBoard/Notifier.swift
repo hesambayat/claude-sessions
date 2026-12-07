@@ -2,7 +2,7 @@
 // the app sends them itself, from the same live feed the menu bar uses. Switched on once
 // (the page's NOTIFY ME button, or macOS asking) and remembered.
 //
-// When (the page's own notifications follow the same rules, public/announce.js createAnnouncer):
+// When (the page's own notifications follow the same rules, public/view/notify.js createAnnouncer):
 // - A session that starts to need you, and still does NEEDS_YOU_SETTLE later (a prompt that
 //   clears itself at once is not worth a notification).
 // - A running session that finishes after running at least LONG_RUN. Quick replies stay quiet.
@@ -139,7 +139,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
   }
 
   /// "~/Projects/backend · ⎇ main · id 4a1561a" (the id's first 7 characters), as the page writes
-  /// it (public/view.js notifyBody).
+  /// it (public/view/notify.js notifyBody).
   static func whereText(_ session: Snapshot.Session) -> String {
     let home = FileManager.default.homeDirectoryForCurrentUser.path
     var folder = session.cwd ?? ""

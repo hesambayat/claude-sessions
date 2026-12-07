@@ -1,0 +1,88 @@
+/* The page is one dot-matrix display.
+   Invariant: every lit dot sits on the page-wide grid of unlit dots. The grid is a background
+   on the root with its origin at the page's top-left corner, so every length that positions
+   something is a whole multiple of --u (one grid cell). No percentages, no 1fr, no centring
+   that could land on half a cell. Everything that depends on the window (--pitch, and --left,
+   --board, --card, --columns, --readout counted in dots) is set by ui/layout.js. */
+
+:root {
+  color-scheme: dark;
+  --pitch: 3; /* px between dot centres; whole number */
+  --u: calc(var(--pitch) * 1px);
+  --dot-fill: 0.72;
+  --dot-glow: 0.35;
+  --r: calc(var(--u) * var(--dot-fill) / 2);
+
+  /* Every tone that carries text is at least 7:1 against the screen as a dot colour: dots
+     cover only about half of each cell, so text needs the headroom. Quiet means less bright
+     than white, never dark. The screen is the deep navy of a Berlin S-Bahn platform display;
+     the neutrals lean blue to sit on it. */
+  --screen: #050e30;
+  --unlit: #14245e;
+  --faint: #4f64a3; /* frames and rules */
+  --dim: #a8b4d8;
+  --mid: #c9d1ea;
+  --lit: #f4f1e7;
+  --accent: #ff7a1a;
+  --accent-soft: #ffb47a; /* accent text on a flooded tile */
+  --accent-unlit: #4b220a; /* the unlit dots of a tile that needs you */
+  --accent-faint: #b0541a; /* frames on a tile that needs you */
+  --flood-text: #e6cdb9;
+  --green: #4fd67c;
+  --green-faint: #2b7a47;
+
+  /* Counted in dots. Defaults for the moment before ui/layout.js has measured the window. */
+  --left: 4;
+  --board: 125;
+  --card: 125;
+  --columns: 1;
+  --gap: 4;
+  --readout: 14;
+  --ctx-tokens: 22;
+  --ctx-value: 26;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html {
+  scrollbar-gutter: stable;
+  background-color: var(--screen);
+  background-image: radial-gradient(circle at center, var(--unlit) 0 var(--r), transparent calc(var(--r) + 0.5px));
+  background-size: var(--u) var(--u);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--lit);
+  font-size: 0; /* nothing here is drawn with a font; stray whitespace must take no room */
+  line-height: 0;
+}
+
+.noscript {
+  margin: 24px;
+  color: #f4f1e7;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+#board {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: calc(var(--u) * var(--board));
+  margin: 0 0 0 calc(var(--u) * var(--left));
+  /* The bottom keeps the readout line's height free, so no card ever sits under it. */
+  padding: calc(var(--u) * 7) 0 calc(var(--u) * (var(--readout) + 10));
+}
+
+h1 { margin: 0; display: flex; }
+
+/* A divider: a row of faint dots, two lit and two dark, starting with a lit pair. */
+.rule {
+  height: var(--u);
+  background-image:
+    radial-gradient(circle at calc(var(--u) * 0.5) center, var(--faint) 0 var(--r), transparent calc(var(--r) + 0.5px)),
+    radial-gradient(circle at calc(var(--u) * 1.5) center, var(--faint) 0 var(--r), transparent calc(var(--r) + 0.5px));
+  background-size: calc(var(--u) * 4) var(--u);
+}

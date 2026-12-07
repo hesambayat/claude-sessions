@@ -40,14 +40,11 @@ npm test
 The page in `public/` is a dot-matrix billboard: one page-wide grid of dots, with all text and
 frames drawn as lit dots on it. It has no dependencies.
 
-- `matrix.js`, `fonts.js`: the rendering engine. Two web components, `<dot-text>` and
-  `<dot-meter>`, and two bitmap fonts (`5x7`, and a proportional 5-row `small` caps font).
-  `matrix-demo.html` shows every glyph.
-- `view.js`: turns a session into the lines a card shows. `app.js`: live updates and layout in
-  whole dots. `board.css`: the look.
+- Two web components, `<dot-text>` and `<dot-meter>`, draw everything, in two bitmap fonts
+  (`5x7`, and a proportional 5-row `small` caps font). `matrix-demo.html` shows every glyph.
 - Each card's state line starts with a small dot-matrix mascot: asleep with a drifting z when
   idle, stepping and bobbing beside a twinkle while running, waving with a "!" when the session
-  needs you. Its frames are drawings in `fonts.js` (`GLYPHS_MASCOT`); with reduced motion it
+  needs you. Its frames are drawings in `public/matrix/mascot.js`; with reduced motion it
   holds still.
 - Hovering or focusing a card shows its full name, folder and branch on the line at the bottom.
 - **Search** (the SEARCH button, or `/`): type to search every session's conversation. A match
@@ -62,22 +59,49 @@ frames drawn as lit dots on it. It has no dependencies.
 Made-up sessions for trying the page in every state: add `?demo=mixed` to the address (also
 `calm`, `one`, `many`, `empty`, `error`).
 
+## Code layout
+
+No dependencies: Node's standard library on the server, plain modules in the page.
+
+```
+server.js          the routes; starts the server
+server/            HTTP: config, request checks, page files, the polled snapshot and its
+                   event stream, search, and the POST actions
+lib/               reading sessions, one module per source: claude.js (the CLI), processes.js
+                   (ps), tmux.js, git.js, transcripts.js, disk.js, statusline.js, past.js and
+                   search.js (search); sessions.js puts a poll together; windows.js and
+                   terminal-app.js bring a terminal forward or open one; run.js starts
+                   every program; ids.js is the session id shape; demo.js
+public/app.js      the page's entry: wires the parts below
+public/ui/         the page's parts: layout, header, cards, buttons, search, readout line,
+                   notifications, and the shared state
+public/view/       pure: a session in, the strings a card or search result shows out
+public/matrix/     the dot-matrix engine: fonts, layout, and the <dot-text>/<dot-meter> elements
+public/styles/     the look, one file per part, linked in order from index.html
+mac/               the native Mac app (see mac/README.md)
+test/lib/, test/public/   one test file per module; `npm test` runs them all
+```
+
+Pure modules (`lib/` parsers, `public/view/`, `public/matrix/font.js`) touch no DOM and start no
+process, so the tests run them in Node.
+
 ## How it works
 
 - **State** comes from `claude agents --json --all`, polled while a page is open. That command
   is a research preview, so its fields may change between Claude Code versions. All knowledge of
-  its shape is in `normalizeAgent` in `lib/sessions.js`. `--all` also lists finished background
+  its shape is in `normalizeAgent` in `lib/claude.js`. `--all` also lists finished background
   sessions (no process, state `done`); the board leaves those out, and search finds them.
 - **Location** is derived on every poll: the session's `pid` gives its tty (`ps`), and a tty that
   belongs to a tmux pane gives the pane (`tmux list-panes -a`). A background session's own tty
   belongs to Claude Code's background service and no window shows it, so its location is instead
   the terminal running `claude attach <id or name>` on it (from `ps -A -o tty=,command=`), when
   one is open and its target names no other live session.
-- **Branch** is read live with `git branch --show-current` in the session's folder.
+- **Branch** is read from the git HEAD file that governs the session's folder (a worktree's
+  too), so no git process runs per poll; a detached HEAD shows its short commit id.
 - **Model, effort, context size and last activity** come from the end of the session's
   transcript in `~/.claude/projects/<project>/<session-id>.jsonl`. Only metadata is read, never
   message text, and a file is re-read only when it changed. That format is internal to Claude
-  Code and may change; all knowledge of it is in `readTranscriptTail` in `lib/sessions.js`.
+  Code and may change; all knowledge of it is in `readTranscriptTail` in `lib/transcripts.js`.
   Context size is the token count of the latest model turn. The transcript does not say how
   large the model's window is, so the percentage comes from the status line (see below).
 - **Memory** is the resident memory (RSS) of the session's whole process tree: its `pid` plus
@@ -108,7 +132,7 @@ Made-up sessions for trying the page in every state: add `?demo=mixed` to the ad
   built in the background when the server starts; afterwards only what was added to a file is
   read. The query is one phrase, matched in any case against those words and the session's
   title, id, folder and branch. All knowledge of the format is in
-  `readTranscript` in `lib/sessions.js`.
+  `readTranscript` in `lib/past.js`.
 - **Resume** opens a new window in the tmux session of the most recently used tmux client, in the
   session's folder, running `claude --resume <session-id>` directly (no shell), then switches to
   it and raises Terminal.app as a click on a card does. A finished background session (listed by

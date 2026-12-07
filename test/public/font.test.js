@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FONTS, glyphRows, hasGlyph, layout, measure, meterCells } from '../public/matrix.js';
+import { FONTS, glyphRows, hasGlyph, layout, measure, meterCells } from '../../public/matrix/font.js';
 
 const ASCII = Array.from({ length: 0x7e - 0x20 + 1 }, (_, index) => String.fromCharCode(0x20 + index));
 const EXTRA_5X7 = [...'·…°●○◆▶▲▼←→↑↓✓×⎇█'];

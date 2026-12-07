@@ -1,0 +1,31 @@
+// What the page's modules share: the elements of index.html, the page's settings, and the
+// state every part reads. Beside each field: the modules that write it.
+
+const root = document.documentElement;
+// ?compact: the small board in the Mac app's menu bar dropdown. Smaller dots, no hero, and
+// cards cut to name, state and last activity (styles/modes.css).
+const compact = new URLSearchParams(location.search).has('compact');
+root.classList.toggle('compact', compact);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const $ = (id) => document.getElementById(id);
+const ui = {
+  board: $('board'), led: $('led'), title: $('title'), link: $('link'), summary: $('summary'), clock: $('clock'),
+  notify: $('notify'), notifyText: $('notify-text'),
+  hero: $('hero'), needsCount: $('needs-count'), needsLabel: $('needs-label'), needsNote: $('needs-note'),
+  runningCount: $('running-count'), idleCount: $('idle-count'),
+  problem: $('problem'), sessions: $('sessions'), empty: $('empty'), emptyHint: $('empty-hint'),
+  readout: $('readout'), readoutCard: $('readout-card'), notice: $('notice'),
+  searchOpen: $('search-open'), searchOpenText: $('search-open-text'), search: $('search'),
+  searchInput: $('search-input'), searchText: $('search-text'), searchStatus: $('search-status'), results: $('results'),
+};
+
+export { root, compact, reducedMotion, ui };
+
+export const page = {
+  latest: null, // the last valid snapshot (app.js)
+  lost: false, // the connection is down (app.js)
+  dots: { pitch: 3, board: 125, card: 120, narrow: true, lines: 2 }, // the grid in dots (layout.js)
+  hovered: null, // the card or result under the pointer (readout.js trackActive; cleared by cards.js, search.js)
+  focused: null, // the card or result with the keyboard (readout.js trackActive; cleared by cards.js, search.js)
+  searchOpen: false, // search replaces the board (search.js)
+};

@@ -1,0 +1,17 @@
+/* ---- Keyboard focus --------------------------------------------------------------------
+   A bright frame two dots thick. Last among the frame rules so no state outranks it. */
+
+.card:focus-visible, .control:focus-visible { outline: none; --frame: var(--lit); --frame-width: 2; }
+
+/* ---- Forced colours ----------------------------------------------------------------------
+   The system removes the dot frames (they are backgrounds), so real outlines take over.
+   Outlines take no room, so the grid is unchanged. */
+
+@media (forced-colors: active) {
+  .card, .control, .panel, .empty, .field, .result, .corner { clip-path: none; }
+  .card, .control, .panel, .empty, .field, .result, .corner { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .card.needs_you, .problem { outline-width: 4px; outline-offset: -4px; }
+  .card.running { outline-style: double; outline-width: 3px; outline-offset: -3px; }
+  .readout { border-top: 1px solid CanvasText; }
+  .card:focus-visible, .control:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+}

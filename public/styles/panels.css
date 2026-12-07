@@ -1,0 +1,33 @@
+/* ---- Panels: the error that replaces the board, and the empty state -------------------- */
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 6);
+  --frame: var(--dim);
+}
+.lines { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--u) * 3); }
+.problem {
+  margin-top: calc(var(--u) * 10);
+  color: var(--lit);
+  --frame: var(--accent);
+  background-image: radial-gradient(circle at center, var(--accent-unlit) 0 var(--r), transparent calc(var(--r) + 0.5px));
+  background-size: var(--u) var(--u);
+}
+.problem .head { color: var(--accent-soft); margin-bottom: calc(var(--u) * 2); }
+
+.empty {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--u) * 8);
+  margin-top: calc(var(--u) * 12);
+  padding: calc(var(--u) * 10) calc(var(--u) * 8);
+  color: var(--mid);
+  --frame: var(--faint); /* the same frame as a card */
+}
+.empty-mark { flex: none; color: var(--dim); }
+.empty-text { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 4); min-width: 0; flex: 1 1 0; }
+.empty-text .lines { align-self: stretch; margin-top: calc(var(--u) * 4); color: var(--dim); }

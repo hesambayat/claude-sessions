@@ -27,7 +27,7 @@ for size in 16 32 128 256 512; do
   fi
 done
 iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
-cp -R ../server.js ../package.json ../lib ../public "$app/Contents/Resources/server/"
+cp -R ../server.js ../package.json ../server ../lib ../public "$app/Contents/Resources/server/"
 # Signed for this Mac only (ad hoc): enough to run it here and to register it as a login item.
 codesign --force --sign - "$app"
 echo "Built $(pwd)/$app"

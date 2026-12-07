@@ -151,7 +151,8 @@
 </section>
 
 <script type="module">
-  import { FONTS, layout } from './matrix.js';
+  import './matrix/elements.js';
+  import { FONTS, layout } from './matrix/font.js';
 
   for (const holder of document.querySelectorAll('[data-glyphs]')) {
     const font = holder.dataset.glyphs;
@@ -167,7 +168,7 @@
     }
   }
 
-  // The card's mascot (view.js STATES): frames side by side, then one that steps like a card's.
+  // The card's mascot (view/states.js STATES): frames side by side, then one that steps like a card's.
   const mascots = document.getElementById('mascots');
   const sprite = (text, scale, tone) => {
     const cell = document.createElement('dot-text');

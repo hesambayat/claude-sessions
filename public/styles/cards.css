@@ -1,0 +1,134 @@
+/* ---- Cards ------------------------------------------------------------------------ */
+
+.cards { margin-top: calc(var(--u) * 12); }
+.narrow .cards { margin-top: calc(var(--u) * 9); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), calc(var(--u) * var(--card)));
+  gap: calc(var(--u) * var(--gap));
+}
+
+.slot { position: relative; display: flex; min-width: 0; }
+.slot > .card { flex: 1 1 0; }
+
+/* Corner buttons (the session id on every card and search result, STOP on a background
+   session's card): small framed buttons in the bottom-right corner, beside the card or result
+   rather than inside it (a button cannot hold a button). The id copies on a press; STOP acts on
+   the second press only. */
+.result-slot { position: relative; display: flex; }
+.result-slot > .result { flex: 1 1 0; min-width: 0; }
+/* In a search result the column on the right spans the result's height: the time line at the
+   top, the id's room level with the last line.
+   The id button is placed as on a card. */
+.result .side { align-self: stretch; justify-content: space-between; }
+.result .when { margin-right: calc(var(--u) * 2); }
+.result .id-room { display: block; height: calc(var(--u) * 5); }
+.result .when { gap: calc(var(--u) * 4); }
+/* Sizes, coloured by how large they are (view/sizes.js sizeLevel), held back so the time leads. */
+.result .size, .card .size { opacity: 0.6; }
+.result .size.low, .card .size.low { color: var(--green); }
+.result .size.mid, .card .size.mid { color: #ffd15c; }
+.result .size.high, .card .size.high { color: var(--accent); }
+.corner {
+  position: absolute;
+  right: calc(var(--u) * 3);
+  bottom: calc(var(--u) * 2); /* its text on the same dots as the card's last line */
+  display: flex;
+  margin: 0;
+  padding: calc(var(--u) * 2) calc(var(--u) * 3);
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  --frame: var(--faint);
+}
+.corner:hover, .corner:focus-visible { outline: none; color: var(--lit); --frame: var(--lit); }
+.corner.id, .corner.stop { justify-content: center; }
+/* On a tile that needs you, the buttons take its colours: muted text in an accent frame, as
+   the blue buttons sit on the other cards. */
+.card.needs_you ~ .corner { color: var(--flood-text); --frame: var(--accent-faint); }
+.card.needs_you ~ .corner:hover, .card.needs_you ~ .corner:focus-visible { color: var(--accent-soft); --frame: var(--accent); }
+.slot .corner.armed { color: var(--accent); --frame: var(--accent); }
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  margin: 0;
+  padding: calc(var(--u) * 4);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--mid);
+  text-align: left;
+  cursor: pointer;
+  --frame: var(--faint);
+}
+.card > * { flex: none; }
+.card:hover { --frame: var(--mid); }
+
+.card .name { color: var(--lit); }
+.card .state { margin-top: calc(var(--u) * 3); }
+.card .path { margin-top: calc(var(--u) * 5); color: var(--dim); }
+.card .branch { margin-top: calc(var(--u) * 3); color: var(--dim); }
+.card .spec { margin-top: calc(var(--u) * 5); }
+.card .ctx { margin-top: calc(var(--u) * 3); }
+.card .usage { margin-top: calc(var(--u) * 3); gap: calc(var(--u) * 4); }
+/* The footer is two lines by design (where it runs, when it was last active): side by side
+   they do not fit the narrowest card. Pinned to the bottom so rows of cards line up. */
+.card > .spring { flex: 1 0 calc(var(--u) * 5); }
+.card .where, .card .spec { color: var(--dim); }
+/* Secondary lines (folder, branch, model and effort, where it runs, when it was active) held back on every
+   card, so the name, state and numbers lead. */
+.card .path, .card .branch, .card .spec, .card .where, .card .seen { opacity: 0.6; }
+/* The last line shares its row with the corner buttons, whose frames stand 2 dots above its
+   text: 3 dots keep a frame 1 dot clear of the line above. */
+.card .seen { margin-top: calc(var(--u) * 3); color: var(--dim); }
+/* A card with STOP keeps its last line clear: the buttons say enough there. The row stays. */
+.slot:has(> .corner.stop:not([hidden])) .seen { opacity: 0; }
+
+.row { display: flex; align-items: flex-start; gap: calc(var(--u) * 3); }
+.state .state-text { flex: 1 1 0; min-width: 0; }
+.ctx .ctx-tokens { flex: none; }
+.ctx dot-meter { flex: 1 1 0; min-width: 0; margin-top: var(--u); }
+.ctx .ctx-value { flex: none; display: flex; justify-content: flex-end; }
+/* Room for the longest value on each side, so every meter in a column of cards has the same
+   length. */
+.ctx.metered .ctx-tokens { width: calc(var(--u) * var(--ctx-tokens)); }
+.ctx.metered .ctx-value { width: calc(var(--u) * var(--ctx-value)); }
+/* A nearly full context: the value carries the warning (a mark and the accent). */
+.ctx.hot .ctx-value { color: var(--accent); }
+
+/* Needs you: the tile's own unlit dots glow in the accent, inside a full accent frame. */
+.card.needs_you {
+  --frame: var(--accent);
+  color: var(--lit);
+  background-image: radial-gradient(circle at center, var(--accent-unlit) 0 var(--r), transparent calc(var(--r) + 0.5px));
+  background-size: var(--u) var(--u);
+}
+.card.needs_you:hover { --frame: var(--lit); }
+.card.needs_you .state { color: var(--accent-soft); }
+.card.needs_you .path, .card.needs_you .branch, .card.needs_you .spec, .card.needs_you .where, .card.needs_you .seen { color: var(--flood-text); }
+/* On the flood an accent bar would sink into the background: lit cells are off-white. */
+.card.needs_you dot-meter { --meter-off: #8a4a1c; color: var(--lit); }
+.card.needs_you .ctx.hot .ctx-value { color: var(--accent-soft); }
+
+.card.running .state { color: var(--green); }
+.card.running { --frame: var(--green-faint); }
+.card.running:hover { --frame: var(--green); }
+.card.running .ctx.hot dot-meter { color: var(--accent); }
+
+
+/* Idle: quieter by being less bright than white, with no colour at all. */
+.card.idle .name { color: var(--mid); }
+.card.idle { color: var(--dim); }
+.card.idle dot-meter { color: var(--dim); }
+
+/* No terminal: nothing to open. Said in words in the footer and by the cursor; the frame is
+   the same as any card's, since a checker frame broke its corners at some sizes. */
+.card[aria-disabled='true'] { cursor: not-allowed; }
+.card[aria-disabled='true'] .where { color: var(--lit); }

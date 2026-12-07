@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
-import { createAnnouncer, LONG_RUN_MS, NEEDS_YOU_SETTLE_MS } from '../public/announce.js';
+import { test } from 'node:test';
+import { createAnnouncer, LONG_RUN_MS, NEEDS_YOU_SETTLE_MS, notifyBody } from '../../public/view/notify.js';
+
+test('notification text: why it waits, then folder, branch and the id\'s first 7 characters', () => {
+  const session = { sessionId: 'cccc3333-dddd-4eee', cwd: '/Users/demo/Projects/backend', branch: 'main', waitingFor: 'permission prompt' };
+  assert.equal(notifyBody(session, { home: '/Users/demo', waiting: true }), 'permission prompt\n~/Projects/backend · ⎇ main · id cccc333');
+  assert.equal(notifyBody({ ...session, branch: '' }, { home: '/Users/demo' }), '~/Projects/backend · id cccc333');
+  assert.equal(notifyBody({ ...session, lastText: 'Drop it?' }, { home: '/Users/demo' }), 'Drop it?\n~/Projects/backend · ⎇ main · id cccc333');
+});
 
 // A clock and timers the test moves by hand.
 function harness() {

@@ -6,6 +6,10 @@ let package = Package(
   name: "SessionsBoard",
   platforms: [.macOS(.v14)],
   targets: [
-    .executableTarget(name: "SessionsBoard", path: "Sources/SessionsBoard")
+    .executableTarget(
+      name: "SessionsBoard",
+      path: "Sources/SessionsBoard",
+      swiftSettings: [.enableExperimentalFeature("StrictConcurrency")]
+    )
   ]
 )

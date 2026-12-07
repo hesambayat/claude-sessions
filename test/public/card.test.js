@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { demoSnapshot } from '../lib/demo.js';
-import { hasGlyph, measure } from '../public/matrix.js';
-import { allot, ago, boardOrder, bytes, caps, cardView, compact, countStates, fold, canOpen, notifyBody, onBoard, resultView, shortPath, stateOf, wrapText } from '../public/view.js';
+import { demoSnapshot } from '../../lib/demo.js';
+import { hasGlyph, measure } from '../../public/matrix/font.js';
+import { fold } from '../../public/view/text.js';
+import { cardView } from '../../public/view/card.js';
 
 const NOW = 1_800_000_000_000;
 const MINUTE = 60_000;
@@ -27,63 +28,6 @@ const base = {
 };
 const view = (fields = {}) => cardView({ ...base, ...fields }, { home: '/Users/demo', now: NOW });
 
-test('fold keeps drawable characters and strips accents from the rest', () => {
-  assert.equal(fold('Ünïcödé & <b>markup</b> "quotes"'), 'Unicode & <b>markup</b> "quotes"');
-  assert.equal(fold('a\tb\nc'), 'a b c');
-  assert.equal(fold('“smart” – dash'), '"smart" - dash');
-  assert.equal(fold('emoji 😀 ¥'), 'emoji ? ?');
-  assert.equal(fold(null), '');
-});
-
-test('fold counts what a reader sees as one character once', () => {
-  assert.equal(fold('café'), 'cafe'); // decomposed accent, as macOS file names store it
-  assert.equal(fold('Über'), 'Uber');
-  assert.equal(fold('a 👨‍👩‍👧 b'), 'a ? b'); // one emoji built with zero-width joiners
-  assert.equal(fold('ok ✔️ 🇳🇱'), 'ok ? ?'); // variation selector, flag pair
-  assert.equal(fold('x‍y'), 'xy');
-});
-
-test('caps output only uses glyphs the small font has', () => {
-  const text = caps('Ünïcödé {x} straße ¥ `tick` fable-5-2 · 51%');
-  assert.equal(text, 'UNICODE ?X? STRASSE ? ?TICK? FABLE-5-2 · 51%');
-  for (const char of text) assert.ok(hasGlyph(char, 'small'), char);
-});
-
-test('compact, ago and shortPath', () => {
-  assert.deepEqual([640, 218_227, 999_499, 1_240_000].map(compact), ['640', '218K', '999K', '1.2M']);
-  assert.equal(ago(null, NOW), '');
-  assert.equal(ago(NOW - 20_000, NOW), 'just now');
-  assert.equal(ago(NOW - 3 * MINUTE, NOW), '3m ago');
-  assert.equal(ago(NOW - 5 * 60 * MINUTE, NOW), '5h ago');
-  assert.equal(ago(NOW - 72 * 60 * MINUTE, NOW), '3d ago');
-  assert.equal(shortPath('/Users/demo/Projects/x', '/Users/demo'), '~/Projects/x');
-  assert.equal(shortPath('/Users/demo', '/Users/demo'), '~');
-  assert.equal(shortPath('/Users/demolition/x', '/Users/demo'), '/Users/demolition/x');
-  assert.equal(shortPath('/opt/x', ''), '/opt/x');
-});
-
-test('bytes uses binary K, M and G, never more than four characters', () => {
-  const KIB = 1024;
-  const MIB = 1024 * KIB;
-  assert.deepEqual(
-    [0, 1, 1536, 999 * KIB, 999.6 * KIB, 412 * MIB, 999.6 * MIB, 1.2 * 1024 * MIB, 13.9 * 1024 * MIB].map(bytes),
-    ['0K', '1K', '2K', '999K', '1M', '412M', '1.0G', '1.2G', '13.9G'],
-  );
-});
-
-test('wrapText fills lines greedily and cuts words that cannot fit', () => {
-  assert.deepEqual(wrapText('the claude command was not found', 12), ['the claude', 'command was', 'not found']);
-  assert.deepEqual(wrapText('abcdefghij kl', 4), ['abcd', 'efgh', 'ij', 'kl']);
-  assert.deepEqual(wrapText('   ', 10), []);
-  for (const line of wrapText(demoSnapshot('error').error, 19)) assert.ok(line.length <= 19, line);
-});
-
-test('allot keeps short pieces whole and cuts the long ones to a common width', () => {
-  assert.deepEqual(allot(100, [30, 40]), [30, 40]);
-  assert.deepEqual(allot(100, [20, 90, 70]), [20, 40, 40]);
-  assert.deepEqual(allot(10, [50]), [10]);
-  assert.deepEqual(allot(0, [5, 5]), [0, 0]);
-});
 
 test('a full session produces every line', () => {
   const card = view();
@@ -180,6 +124,7 @@ test('every demo session yields drawable text', () => {
 
 // The narrowest card of a multi-column board is 120 dots, 4 of padding each side. Lines that
 // are short by nature must fit it whole; only names, paths and branches may be cut.
+
 test('short lines fit the narrowest card', () => {
   const inner = 120 - 8;
   for (const session of demoSnapshot('mixed', NOW).sessions) {
@@ -199,68 +144,6 @@ test('short lines fit the narrowest card', () => {
   const widest = view({ memoryBytes: 999.4 * 1024 ** 3, diskBytes: 999.4 * 1024 ** 3 }).usage;
   assert.equal(widest, '▦ 999.4G · 🖴 999.4G');
   assert.ok(measure(widest, { font: 'small' }) <= inner, widest);
-});
-
-test('states are counted, and an unknown one counts as idle', () => {
-  assert.deepEqual(countStates(demoSnapshot('mixed', NOW).sessions), { needs_you: 3, running: 3, idle: 6 });
-  assert.equal(stateOf({ attention: 'constructor' }), 'idle');
-  assert.deepEqual(countStates([{ attention: 'something-new' }]), { needs_you: 0, running: 0, idle: 1 });
-});
-
-test('search result: snippet in three parts, meta line, and what a press does', () => {
-  const result = {
-    sessionId: 'abc12345-0000', title: 'refund spike', cwd: '/Users/demo/Projects/backend', branch: 'dev',
-    lastAt: NOW - 3 * 3_600_000, matches: 2, live: false,
-    snippet: { before: '…use banker’s ', match: 'Rounding', after: ' for refunds' },
-  };
-  const row = resultView(result, { home: '/Users/demo', now: NOW });
-  assert.deepEqual([row.before, row.hit, row.after], ["…USE BANKER'S ", 'ROUNDING ', 'FOR REFUNDS']);
-  assert.equal(row.meta, '~/PROJECTS/BACKEND · ⎇ DEV · 2 MATCHES');
-  assert.equal(row.seen, '3H AGO');
-  assert.equal(row.usage, '');
-  assert.equal(row.shortId, 'ABC1234');
-  const sized = resultView({ ...result, memoryBytes: 412 * 2 ** 20, diskBytes: 38 * 2 ** 20 }, { now: NOW });
-  assert.equal(sized.usage, '▦ 412M · 🖴 38M');
-  assert.deepEqual(sized.sizes, [{ text: '▦ 412M', level: 'low' }, { text: '🖴 38M', level: 'low' }]);
-  const big = resultView({ ...result, memoryBytes: 2 * 2 ** 30, diskBytes: 120 * 2 ** 20 }, { now: NOW });
-  assert.deepEqual(big.sizes.map((size) => size.level), ['high', 'mid']);
-  assert.match(sized.label, /Memory 412MB, disk 38MB\./);
-  assert.match(row.label, /new tmux window/);
-  const live = resultView({ ...result, live: true, attention: 'running', matches: 1, title: '', snippet: null }, { home: '/Users/demo', now: NOW });
-  assert.equal(live.name, 'abc12345');
-  assert.equal(live.state, 'running');
-  assert.equal(live.meta, '~/PROJECTS/BACKEND · ⎇ DEV · RUNNING');
-  const waiting = resultView({ ...result, live: true, attention: 'needs_you' }, { home: '/Users/demo', now: NOW });
-  assert.match(waiting.meta, / · NEEDS YOU$/);
-  assert.match(waiting.label, /^[^.]*\. Needs you: press/);
-  assert.equal(resultView(result, { now: NOW }).state, null);
-  assert.equal(live.hit, '');
-  assert.match(live.label, /bring its terminal/);
-});
-
-test('notification text: why it waits, then folder, branch and the id\'s first 7 characters', () => {
-  const session = { sessionId: 'cccc3333-dddd-4eee', cwd: '/Users/demo/Projects/backend', branch: 'main', waitingFor: 'permission prompt' };
-  assert.equal(notifyBody(session, { home: '/Users/demo', waiting: true }), 'permission prompt\n~/Projects/backend · ⎇ main · id cccc333');
-  assert.equal(notifyBody({ ...session, branch: '' }, { home: '/Users/demo' }), '~/Projects/backend · id cccc333');
-  assert.equal(notifyBody({ ...session, lastText: 'Drop it?' }, { home: '/Users/demo' }), 'Drop it?\n~/Projects/backend · ⎇ main · id cccc333');
-});
-
-test('board order: state first, then the most recently active', () => {
-  const at = (sessionId, attention, lastActiveAt) => ({ sessionId, attention, lastActiveAt, pane: '%1' });
-  const order = boardOrder([at('a', 'idle', 9), at('b', 'running', 1), at('c', 'needs_you', 2), at('d', 'running', 5), at('e', 'idle', 10)]);
-  assert.deepEqual(order.map((session) => session.sessionId), ['c', 'd', 'b', 'e', 'a']);
-});
-
-test('board: idle sessions show only when they can be opened', () => {
-  assert.equal(onBoard({ attention: 'idle', tty: '/dev/ttys001' }), true);
-  assert.equal(onBoard({ attention: 'idle', tty: null }), false);
-  assert.equal(onBoard({ attention: 'running', tty: null }), true);
-  assert.equal(onBoard({ attention: 'needs_you', tty: null }), true);
-  assert.equal(onBoard({ attention: 'bogus', tty: null }), false); // unknown counts as idle
-  // A background session always opens: in the terminal attached to it, or a new tmux window.
-  assert.equal(onBoard({ attention: 'idle', kind: 'background', tty: null, pane: null }), true);
-  assert.equal(canOpen({ kind: 'background', tty: '/dev/ttys002', pane: '%3' }), true);
-  assert.equal(canOpen({ kind: 'interactive', tty: '/dev/ttys005', pane: null }), true);
 });
 
 test('card: a background session opens with attach and can be stopped', () => {

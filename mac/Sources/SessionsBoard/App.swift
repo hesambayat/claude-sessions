@@ -3,6 +3,7 @@
 // menu bar; quitting stops its server.
 
 import AppKit
+import Combine
 import SwiftUI
 
 @main
@@ -107,28 +108,39 @@ struct MenuBoard: View {
   }
 }
 
-/// The menu bar shows what needs you; with nothing waiting, ▶ for running work, ○ when all is idle.
+/// The menu bar shows the mascot of the most urgent state, waving with a count when sessions need
+/// you. It steps between its two frames as the cards' mascots do, and holds still on the first
+/// with Reduce Motion on. A plain state change drives it: that is what redraws a menu bar label.
 struct MenuLabel: View {
   @ObservedObject var model: BoardModel
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var frame = 0
+
+  /// The cards' frame time (public/ui/mascots.js MASCOT_FRAME_MS).
+  private let tick = Timer.publish(every: 0.7, on: .main, in: .common).autoconnect()
 
   var body: some View {
-    if case .failed = model.phase {
-      Image(systemName: "exclamationmark.triangle")
-    } else if model.needsYou > 0 {
-      HStack(spacing: 3) {
-        Image(nsImage: Glyph.needsYou.image)
-        Text("\(model.needsYou)")
+    Group {
+      if case .failed = model.phase {
+        Image(systemName: "exclamationmark.triangle")
+      } else if model.needsYou > 0 {
+        HStack(spacing: 3) {
+          Image(nsImage: Glyph.needsYou.image(frame: frame))
+          Text("\(model.needsYou)")
+        }
+      } else {
+        Image(nsImage: (model.running > 0 ? Glyph.running : Glyph.idle).image(frame: frame))
       }
-    } else if model.running > 0 {
-      Image(nsImage: Glyph.running.image)
-    } else {
-      Image(nsImage: Glyph.idle.image)
+    }
+    .onReceive(tick) { _ in
+      // With Reduce Motion the frame stays 0, and an unchanged state redraws nothing.
+      frame = reduceMotion ? 0 : 1 - frame
     }
   }
 }
 
 /// The board's empty screen until the server is up: the same unlit dots on the same blue
-/// (board.css: --screen, --unlit, 3 px pitch, dots 0.72 of it), so the page lands without a
+/// (styles/base.css: --screen, --unlit, 3 px pitch, dots 0.72 of it), so the page lands without a
 /// change of colour. Shown only while there is no page, and drawn as one tile repeated.
 struct DotScreen: View {
   /// One 3 pt cell with its dot, drawn at whatever resolution the screen asks for.

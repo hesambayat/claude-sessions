@@ -17,8 +17,8 @@ bar dropdown starts it with the Mac.
 
 ## How it works
 
-- The app carries a copy of `server.js`, `lib/` and `public/`, made by `build.sh`. Rebuild
-  after changing them.
+- The app carries a copy of `server.js`, `server/`, `lib/` and `public/`, made by `build.sh`.
+  Rebuild after changing them.
 - The app runs its own server on port 4319, from its own copy of the code: no `npm start`
   needed, and one running on 4317 does not matter. The server stops with the app, also when the
   app is force-quit (it exits when the app's end of its stdin closes).

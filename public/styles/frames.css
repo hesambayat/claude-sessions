@@ -1,0 +1,51 @@
+/* ---- Frames ----------------------------------------------------------------------------
+   A frame is a ring of lit dots with stepped corners: the corner cell and its two
+   neighbours are dark and the cell diagonally inside is lit, which reads as a rounded
+   corner two dots in radius. The ring is the dot pattern seen through a mask of eight
+   rectangles (four edges that stop two cells short of each corner, four corner cells).
+   --frame-width (in dots) thickens the edges inward; the corners keep their shape.
+   The box itself is clipped to the same stepped outline, so a flooded tile is rounded too. */
+
+.card, .control, .panel, .empty, .field, .result, .corner {
+  clip-path: polygon(
+    calc(var(--u) * 2) 0, calc(100% - var(--u) * 2) 0, calc(100% - var(--u) * 2) var(--u),
+    calc(100% - var(--u)) var(--u), calc(100% - var(--u)) calc(var(--u) * 2), 100% calc(var(--u) * 2),
+    100% calc(100% - var(--u) * 2), calc(100% - var(--u)) calc(100% - var(--u) * 2),
+    calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u) * 2) calc(100% - var(--u)),
+    calc(100% - var(--u) * 2) 100%, calc(var(--u) * 2) 100%, calc(var(--u) * 2) calc(100% - var(--u)),
+    var(--u) calc(100% - var(--u)), var(--u) calc(100% - var(--u) * 2), 0 calc(100% - var(--u) * 2),
+    0 calc(var(--u) * 2), var(--u) calc(var(--u) * 2), var(--u) var(--u), calc(var(--u) * 2) var(--u)
+  );
+}
+
+.card::before, .control::before, .panel::before, .empty::before, .field::before, .result::before, .corner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle at center, var(--frame) 0 var(--r), transparent calc(var(--r) + 0.5px));
+  background-size: var(--u) var(--u);
+  --edge: calc(var(--u) * var(--frame-width, 1));
+  --inset: calc(var(--u) * 2);
+  --run: calc(100% - var(--u) * 4);
+  -webkit-mask-image:
+    linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0),
+    linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-image:
+    linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0),
+    linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position:
+    var(--inset) 0, var(--inset) 100%, 0 var(--inset), 100% var(--inset),
+    var(--u) var(--u), calc(100% - var(--u)) var(--u), var(--u) calc(100% - var(--u)), calc(100% - var(--u)) calc(100% - var(--u));
+  mask-position:
+    var(--inset) 0, var(--inset) 100%, 0 var(--inset), 100% var(--inset),
+    var(--u) var(--u), calc(100% - var(--u)) var(--u), var(--u) calc(100% - var(--u)), calc(100% - var(--u)) calc(100% - var(--u));
+  -webkit-mask-size:
+    var(--run) var(--edge), var(--run) var(--edge), var(--edge) var(--run), var(--edge) var(--run),
+    var(--u) var(--u), var(--u) var(--u), var(--u) var(--u), var(--u) var(--u);
+  mask-size:
+    var(--run) var(--edge), var(--run) var(--edge), var(--edge) var(--run), var(--edge) var(--run),
+    var(--u) var(--u), var(--u) var(--u), var(--u) var(--u), var(--u) var(--u);
+}

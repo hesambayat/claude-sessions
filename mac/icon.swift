@@ -11,8 +11,8 @@ let live = (arguments.first ?? "live") == "live"
 let out = arguments.dropFirst().first ?? "icon.png"
 let size = 1024.0
 
-// Glyphs from public/fonts.js (the 5x7 font the board writes names in), so the icon spells
-// the word the way the board does.
+// Glyphs from public/matrix/glyphs.js (the 5x7 font the board writes names in), so the icon
+// spells the word the way the board does.
 let glyphs: [Character: [String]] = [
   "i": ["..#..", ".....", ".##..", "..#..", "..#..", "..#..", ".###."],
   "d": ["....#", "....#", ".##.#", "#..##", "#...#", "#...#", ".####"],
