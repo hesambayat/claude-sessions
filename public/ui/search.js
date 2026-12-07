@@ -59,8 +59,8 @@ function actionButtons(result, view) {
   const name = result.title || view.shortId;
   const make = {
     fork: () =>
-      wordButton('FORK', 'fork', `Fork ${name}: continue it under a new id in a new tmux window. The original stays as it is.`, {
-        press: () => act('/api/fork', result, `Forking ${name} into a new tmux window...`),
+      wordButton('FORK', 'fork', `Fork ${name}: continue it under a new id in a new window. The original stays as it is.`, {
+        press: () => act('/api/fork', result, `Forking ${name} into a new window...`),
       }),
     log: () => {
       const item = wordButton('☰', 'log', `Show the latest output of ${name}, without attaching`, {
@@ -87,7 +87,7 @@ function renderResults() {
     ui.searchStatus,
     query.trim()
       ? `${total} OF ${indexed} SESSIONS MATCH${shown}`
-      : `NEWEST ${results.length} OF ${indexed} SESSIONS · ENDED ONES OPEN IN A NEW TMUX WINDOW`,
+      : `NEWEST ${results.length} OF ${indexed} SESSIONS · ENDED ONES OPEN IN A NEW WINDOW`,
   );
   const now = Date.now();
   ui.results.replaceChildren(
@@ -171,7 +171,7 @@ export function relayoutResults() {
 // A press on a result: a live session's terminal comes to the front; an ended one opens again.
 // Once it has, search closes and the board shows again; on a failure search stays open.
 function resumeSession(result) {
-  act('/api/resume', result, result.live ? `Focusing ${result.title}...` : `Opening ${result.title} in a new tmux window...`, {
+  act('/api/resume', result, result.live ? `Focusing ${result.title}...` : `Opening ${result.title} in a new window...`, {
     after: () => showView(null),
   });
 }

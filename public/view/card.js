@@ -65,7 +65,7 @@ export function cardView(session, { home = '', now = Date.now() } = {}) {
       ? 'It cannot be opened.'
       : session.tty
         ? 'Press to bring its terminal to the front.'
-        : 'Press to open it in a new tmux window.',
+        : 'Press to open it in a new window.',
     stoppable && 'Its log button shows its latest output without attaching; its stop button ends it, and the conversation is kept.',
     !background && session.remoteUrl && 'Remote Control is on.',
   ]
@@ -80,9 +80,9 @@ export function cardView(session, { home = '', now = Date.now() } = {}) {
     // it): the log icon on its card.
     hasLogs: stoppable,
     // Remote Control: on (its claude.ai/code page can be opened), or able to be turned on from
-    // here (an interactive session in a tmux pane).
+    // here (an interactive session in a tmux or cmux pane).
     remoteOn: !background && Boolean(session.remoteUrl),
-    remotable: !background && Boolean(session.pane || session.remoteUrl),
+    remotable: !background && Boolean(session.pane || session.cmux || session.remoteUrl),
     older,
     name: fold(name),
     mascot,
@@ -102,7 +102,7 @@ export function cardView(session, { home = '', now = Date.now() } = {}) {
     where: caps(
       // Only a background session can be older, so "old claude" stands in for "background":
       // both would not fit the narrowest card.
-      [!canFocus ? '× no terminal' : session.tty ? session.location || '' : 'opens in tmux', older ? 'old claude' : background]
+      [!canFocus ? '× no terminal' : session.tty ? session.location || '' : 'no window', older ? 'old claude' : background]
         .filter(Boolean)
         .join(' · '),
     ),

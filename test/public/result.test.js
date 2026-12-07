@@ -45,7 +45,7 @@ test('search result: snippet in three parts, meta line, and what a press does', 
   const big = resultView({ ...result, memoryBytes: 2 * 2 ** 30, diskBytes: 120 * 2 ** 20 }, { now: NOW });
   assert.deepEqual(big.sizes.map((size) => size.level), ['high', 'mid']);
   assert.match(sized.label, /Memory 412MB, disk 38MB\./);
-  assert.match(row.label, /new tmux window/);
+  assert.match(row.label, /new window/);
   const live = resultView({ ...result, live: true, attention: 'running', matches: 1, title: '', snippet: null }, { home: '/Users/demo', now: NOW });
   assert.equal(live.name, 'abc12345');
   assert.equal(live.state, 'running');

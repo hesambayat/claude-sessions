@@ -119,3 +119,18 @@ test('olderClaude marks background sessions started before the installed Claude 
   assert.deepEqual([before.olderClaude, after.olderClaude, interactive.olderClaude, unknown.olderClaude], [true, false, false, false]);
   assert.equal(olderClaude([{ kind: 'background', startedAt: 1 }], null)[0].olderClaude, false);
 });
+
+test('locate: a session in a cmux pane says so, and tmux wins when both know the tty', () => {
+  const sessions = [normalizeAgent(agent({ pid: 7, sessionId: 'in-cmux-00000' })), normalizeAgent(agent({ pid: 8, sessionId: 'in-both-00000' }))];
+  const ttys = new Map([[7, '/dev/ttys026'], [8, '/dev/ttys030']]);
+  const tmux = parseTmuxPanes('%9\t/dev/ttys030\twork:1.0\n');
+  const cmux = new Map([
+    ['/dev/ttys026', { workspace: 'workspace:1', pane: 'pane:1', surface: 'surface:1', label: 'claude-sessions' }],
+    ['/dev/ttys030', { workspace: 'workspace:2', pane: 'pane:2', label: 'other' }],
+  ]);
+  const [inCmux, inBoth] = locate(sessions, ttys, tmux, [], cmux);
+  assert.equal(inCmux.location, 'cmux claude-sessions');
+  assert.deepEqual(inCmux.cmux, { workspace: 'workspace:1', pane: 'pane:1', surface: 'surface:1' });
+  assert.equal(inBoth.location, 'tmux work:1.0');
+  assert.equal(inBoth.cmux, null);
+});

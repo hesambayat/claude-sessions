@@ -1,5 +1,6 @@
 // The new-session view: a first message (optional), a folder a session has run in, and how it
-// runs: in the background (`claude --bg`), or in a new tmux window, which Remote Control needs.
+// runs: in the background (`claude --bg`), or in a new window (cmux, else tmux, else Terminal.app),
+// which Remote Control needs.
 // The server accepts only a folder it already knows (server/folders.js).
 
 import { measure } from '../matrix/font.js';
@@ -11,18 +12,18 @@ import { say } from './readout.js';
 import { page, ui } from './state.js';
 import { defineView, showView, toggleView } from './views.js';
 
-const start = { folders: [], home: '', cwd: '', tmux: false, remote: false, busy: false };
+const start = { folders: [], home: '', cwd: '', window: false, remote: false, busy: false };
 let renderPrompt = () => {};
 
 // What the status line says will happen, so the choice is never a guess.
 function renderChoice() {
-  const tmux = start.tmux || start.remote;
-  setAttribute(ui.startBackground, 'aria-pressed', String(!tmux));
-  setAttribute(ui.startTmux, 'aria-pressed', String(tmux));
+  const inWindow = start.window || start.remote;
+  setAttribute(ui.startBackground, 'aria-pressed', String(!inWindow));
+  setAttribute(ui.startWindow, 'aria-pressed', String(inWindow));
   setAttribute(ui.startRemote, 'aria-pressed', String(start.remote));
   // Remote Control is for interactive sessions: with it on, background is not a choice.
   ui.startBackground.toggleAttribute('disabled', start.remote);
-  const where = tmux ? 'IN A NEW TMUX WINDOW' : 'IN THE BACKGROUND';
+  const where = inWindow ? 'IN A NEW WINDOW' : 'IN THE BACKGROUND';
   const folder = start.cwd ? shortPath(start.cwd, start.home) : 'NO FOLDER';
   setText(
     ui.startStatus,
@@ -81,12 +82,12 @@ async function go() {
     return;
   }
   start.busy = true;
-  const tmux = start.tmux || start.remote;
-  say(tmux ? 'Starting it in a new tmux window...' : 'Starting it in the background...', { bad: false, mark: '·' });
+  const inWindow = start.window || start.remote;
+  say(inWindow ? 'Starting it in a new window...' : 'Starting it in the background...', { bad: false, mark: '·' });
   const answer = await post('/api/start', {
     cwd: start.cwd,
     prompt: ui.startInput.value,
-    where: tmux ? 'tmux' : 'background',
+    where: inWindow ? 'window' : 'background',
     remote: start.remote,
   });
   start.busy = false;
@@ -114,11 +115,11 @@ export function initStart() {
   });
   ui.startOpen.addEventListener('click', () => toggleView('start'));
   ui.startBackground.addEventListener('click', () => {
-    start.tmux = false;
+    start.window = false;
     renderChoice();
   });
-  ui.startTmux.addEventListener('click', () => {
-    start.tmux = true;
+  ui.startWindow.addEventListener('click', () => {
+    start.window = true;
     renderChoice();
   });
   ui.startRemote.addEventListener('click', () => {

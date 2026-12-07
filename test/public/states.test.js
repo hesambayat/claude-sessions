@@ -46,7 +46,7 @@ test('board: idle sessions show only when they can be opened', () => {
   assert.equal(onBoard({ attention: 'running', tty: null }), true);
   assert.equal(onBoard({ attention: 'needs_you', tty: null }), true);
   assert.equal(onBoard({ attention: 'bogus', tty: null }), false); // unknown counts as idle
-  // A background session always opens: in the terminal attached to it, or a new tmux window.
+  // A background session always opens: in the terminal attached to it, or a new window.
   assert.equal(onBoard({ attention: 'idle', kind: 'background', tty: null, pane: null }), true);
   assert.equal(canOpen({ kind: 'background', tty: '/dev/ttys002', pane: '%3' }), true);
   assert.equal(canOpen({ kind: 'interactive', tty: '/dev/ttys005', pane: null }), true);

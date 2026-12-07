@@ -13,7 +13,7 @@ export const STATES = {
 
 // Whether a press can bring the session forward: it has a terminal (its own, or for a
 // background session one running `claude attach` on it), or it runs in the background, where
-// a press opens one in a new tmux window. lib/sessions.js locate never hands a background
+// a press opens one in a new window. lib/sessions.js locate never hands a background
 // session the terminal of Claude Code's background service, which no window shows.
 export function canOpen(session) {
   return Boolean(session.tty) || session.kind === 'background';

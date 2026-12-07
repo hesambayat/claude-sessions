@@ -11,8 +11,8 @@ const scene = () => new URLSearchParams(location.search).get('demo') || 'mixed';
 // What each action would do, as the server says it for a demo session.
 const ACTIONS = {
   '/api/focus': 'its terminal would come to the front.',
-  '/api/resume': 'it would open in a new tmux window.',
-  '/api/fork': 'a copy of it would open in a new tmux window.',
+  '/api/resume': 'it would open in a new window.',
+  '/api/fork': 'a copy of it would open in a new window.',
   '/api/remote': 'its Remote Control would open, or be turned on.',
   '/api/stop': 'it would stop now.',
   '/api/remove': 'it would be cleared from the background list.',

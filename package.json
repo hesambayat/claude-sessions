@@ -5,6 +5,9 @@
   "description": "Local dashboard that shows every Claude Code session and focuses its terminal on click.",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "claude-sessions": "bin/claude-sessions.js"
+  },
   "os": [
     "darwin"
   ],
@@ -22,7 +25,7 @@
     "start": "node server.js",
     "demo": "echo \"Open http://127.0.0.1:${CS_PORT:-4317}/?demo=mixed\" && node server.js",
     "test": "node --test",
-    "check": "for f in server.js server/*.js lib/*.js; do node --check $f || exit 1; done && node --test",
+    "check": "for f in server.js server/*.js lib/*.js cli/*.js bin/*.js; do node --check $f || exit 1; done && node --test",
     "build:pages": "node scripts/build-pages.mjs"
   }
 }

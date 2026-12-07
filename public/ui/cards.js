@@ -80,7 +80,7 @@ function buildCard(sessionId) {
   });
   // LOG: a background session's latest output, in place of the board, without attaching (ui/logs.js).
   parts.log = wordButton('☰', 'log', '', { icon: true, press: () => showLogs(card.session, parts.log.button) });
-  // REMOTE: turns Remote Control on in an interactive session in tmux, on the second press.
+  // REMOTE: turns Remote Control on in an interactive session in tmux or cmux, on the second press.
   parts.remote = wordButton('📡', 'remote', '', {
     icon: true,
     now: () => card.view.remoteOn, // on already: opens its page, nothing to confirm

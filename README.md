@@ -54,7 +54,8 @@ It can also search your past conversations and reopen them:
 - macOS (window raising uses Terminal.app and AppleScript).
 - Node 20 or newer. No dependencies to install.
 - Claude Code with `claude agents --json` (tested with 2.1.337), on `PATH`.
-- Optional: tmux, to switch to a session's pane and to open ended sessions again.
+- Optional: tmux, to switch to a session's pane and to open ended sessions again; or cmux, to
+  switch to a session's pane there.
 
 Run it as a page in your browser instead of the app (no build needed):
 
@@ -63,6 +64,26 @@ npm start        # then open http://127.0.0.1:4317
 npm run demo     # the same, with made-up sessions at http://127.0.0.1:4317/?demo=mixed
 npm test
 ```
+
+### Search from any terminal
+
+`claude-sessions` searches every past session from the terminal you are in (cmux, tmux,
+Terminal, anything), with no server or app running:
+
+```sh
+npm link                          # once, from this folder: puts claude-sessions on PATH
+claude-sessions                   # type to search; enter opens, ^f forks, esc quits
+claude-sessions refund rounding   # starts with that query
+claude-sessions --list refund     # plain rows (id, when, title, folder) for scripts
+claude-sessions rm 0badc0de        # move a session's transcript to the Trash (Put Back restores it)
+```
+
+Enter on an ended session resumes it right there (`claude --resume <id>`, in its folder). One
+that is still running is never started twice: it is brought to the front where it runs, as a
+card press does (a background session no terminal shows is attached here). Whether it runs is
+read again at the moment you press Enter. ^F forks (`--fork-session`), which is safe either way.
+`rm` takes a full id or its first 8 characters, refuses one that matches more than one session,
+and never moves a session that is running.
 
 The Mac app: `sh mac/build.sh` (needs Xcode or `xcode-select --install`); see
 [mac/README.md](mac/README.md). It carries its own Node. Pushing a `v*` tag builds it and
@@ -93,10 +114,10 @@ frames drawn as lit dots on it. It has no dependencies.
 - **Search** (the SEARCH button, or `/`): type to search every session's conversation. A match
   in the title or session id ranks first; then newest first, with the latest match. A session
   that is still open says what it is doing (needs you, running, idle) in its card's colour;
-  pressing it brings its terminal to the front. An ended one opens again in a new tmux window.
+  pressing it brings its terminal to the front. An ended one opens again in a new window.
   Each result shows its memory and disk use, when it was last active, and its id. Beside the
   id, a result can also:
-  - FORK: continue it under a new id in a new tmux window (`--resume <id> --fork-session`).
+  - FORK: continue it under a new id in a new window (`--resume <id> --fork-session`).
     The original is left as it is.
   - ☰ (running background sessions): its latest output, without attaching, as on its card.
   - CLEAR (finished background sessions): asks first, then takes it off Claude Code's
@@ -104,15 +125,15 @@ frames drawn as lit dots on it. It has no dependencies.
 
   Esc closes search.
 - **New session** (the NEW button, or `n`): an optional first message, a folder, and how it
-  runs. BACKGROUND starts it with `claude --bg`; TMUX opens it in a new tmux window; REMOTE turns
-  Remote Control on, which needs an interactive session, so it opens in tmux too. Only a folder
+  runs. BACKGROUND starts it with `claude --bg`; WINDOW opens it in a new window; REMOTE turns
+  Remote Control on, which needs an interactive session, so it opens in a new window too. Only a folder
   a live or past session ran in can be picked. Enter starts it.
 - **Remote** (interactive sessions): the Remote Control icon on the card is lit green while
   Remote Control is on in the session; a press opens its claude.ai/code page. When it is off
-  (sessions in tmux only), the icon asks first, then types `/remote-control` into the session's
-  pane and brings it to the front. The first time, Claude Code asks there to confirm. Only
-  while the session is idle: keys typed into a permission prompt would answer it. A draft left
-  in its prompt would be sent along. Whether it is on is read from
+  (sessions in tmux or cmux only), the icon asks first, then types `/remote-control` into the
+  session's pane and brings it to the front. The first time, Claude Code asks there to confirm.
+  Only while the session is idle: keys typed into a permission prompt would answer it. In tmux, a
+  draft left in its prompt would be sent along; cmux refuses to type over a draft or a dialog. Whether it is on is read from
   `~/.claude/sessions/<pid>.json` (`bridgeSessionId`), a file internal to Claude Code; all
   knowledge of it is in `lib/remote.js`.
 - **Log** (background sessions): the log icon (☰) on the card shows the session's latest
@@ -198,8 +219,12 @@ process, so the tests run them in Node.
   nothing changed, 7 ms to walk a folder of 80 files and 90 MB.
 - **Click** focuses the terminal that holds that pid. In tmux: `tmux switch-client` to the pane,
   then the Terminal.app tab of the most recently used tmux client is raised. Outside tmux: the
-  Terminal.app tab with that tty is raised. A second Claude process is never started. A
-  background session that no terminal shows opens in a new tmux window running
+  Terminal.app tab with that tty is raised. In [cmux](https://cmux.com): its workspace is selected,
+  the pane focused and cmux brought to the front (`lib/cmux.js`; panes are matched by tty from
+  `cmux tree --json`). cmux answers programs outside it only when its socket access allows them
+  (Settings, Automation: password mode, whose saved password the CLI sends). A second Claude
+  process is never started. A
+  background session that no terminal shows opens in a new window running
   `claude attach <id>`, which only connects a view to the running process.
 - **Session id**: every card and search result has a small button with the first block of its
   session id; a press copies the whole id to the clipboard (for `claude --resume <id>` and the
@@ -207,6 +232,11 @@ process, so the tests run them in Node.
 - **Stop** (background sessions only): the stop icon (■) in the card's corner asks first, and a
   second press within 4 seconds runs `claude stop <id>`. The conversation is kept; search finds
   it.
+- **New windows** (a new session, an ended one reopened, a fork, an attach) open in the first
+  terminal that can take one: [cmux](https://cmux.com), as a new workspace named for the session,
+  if it answers; else tmux, as a new window in the session of the most recently used client; else
+  a new Terminal.app window. cmux and Terminal.app take a line of shell, so the command is built
+  by `shellLine` in `lib/run.js`, every argument single-quoted: a prompt is never read as shell.
 - **Search** reads every top-level transcript in `~/.claude/projects` once and keeps, in memory,
   only the words of each conversation: your prompts and Claude's replies. Tool calls and their
   output, thinking, attachments, subagents and injected context are left out. The index is
@@ -299,7 +329,7 @@ sessions already running include it once restarted.
 - LOG works only while a background session runs: `claude logs` keeps no output once it ends.
 - Whether `claude respawn --all` waits for a turn in progress is not documented; RESTART warns
   that one may be cut short.
-- Remote Control with `--bg` is not documented, so REMOTE always opens a tmux window.
+- Remote Control with `--bg` is not documented, so REMOTE always opens a window.
 - In a browser, notifications come from the page, so they only arrive while it is open. The Mac
   app sends its own (mac/README.md).
 - Each poll starts the `claude` CLI (about 0.2s of CPU). Raise `CS_POLL_MS` if that is too much.

@@ -151,8 +151,8 @@ test('card: a background session opens with attach and can be stopped', () => {
   const closed = cardView({ ...base, tty: null, location: null }, { home: '/', now: NOW });
   assert.equal(closed.canFocus, true);
   assert.equal(closed.stoppable, true);
-  assert.equal(closed.where, 'OPENS IN TMUX · BACKGROUND');
-  assert.match(closed.label, /new tmux window/);
+  assert.equal(closed.where, 'NO WINDOW · BACKGROUND');
+  assert.match(closed.label, /new window/);
   assert.match(closed.label, /log button shows its latest output without attaching/);
   const open = cardView({ ...base, tty: '/dev/ttys002', location: 'tmux agents:0.0' }, { home: '/', now: NOW });
   assert.equal(open.where, 'TMUX AGENTS:0.0 · BACKGROUND');

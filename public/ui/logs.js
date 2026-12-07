@@ -1,7 +1,7 @@
 // The logs view: a running background session's latest terminal output (`claude logs`), read
 // again every few seconds while it is open, without attaching to it. Opened from the log icon
 // on its card or search result. ATTACH opens the session in a terminal (its pane if one shows
-// it already, else a new tmux window), as a press on its card does.
+// it already, else a new window), as a press on its card does.
 
 import { measure } from '../matrix/font.js';
 import { logView } from '../view/logs.js';

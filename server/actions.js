@@ -9,7 +9,7 @@
 import { removeSession, respawnAll, startBackground, stopSession } from '../lib/claude.js';
 import { pastSessions } from '../lib/past.js';
 import { errorText, run } from '../lib/run.js';
-import { attachSession, focusSession, remoteControlInPane, resumeSession, startInTmux } from '../lib/windows.js';
+import { attachSession, focusSession, remoteControlInPane, resumeSession, startInWindow } from '../lib/windows.js';
 import { knownFolders } from './folders.js';
 import { sessionIdOf } from './http.js';
 import { currentSnapshot, endedBackgroundId, liveSession, pollOnce } from './snapshot.js';
@@ -38,7 +38,7 @@ async function openOnce(key, open) {
 }
 
 // What a press on a live session does: its own terminal comes to the front. A background
-// session that no terminal is showing opens in a new tmux window with `claude attach`.
+// session that no terminal is showing opens in a new window with `claude attach`.
 function bringForward(session) {
   if (session.kind !== 'background' || session.tty) return focusSession(session);
   return openOnce(session.sessionId, () => attachSession(session));
@@ -65,7 +65,7 @@ const inputs = {
           cwd: body.cwd,
           prompt: typeof body.prompt === 'string' ? body.prompt.trim().slice(0, MAX_PROMPT_CHARS) : '',
           remote: body.remote === true,
-          tmux: body.where === 'tmux',
+          window: body.where === 'window',
         }
       : null,
   none: () => ({}),
@@ -88,7 +88,7 @@ export const actions = {
   // exactly like a card; only one with none is started again with --resume.
   '/api/resume': {
     input: inputs.session,
-    demo: 'Demo session: it would open in a new tmux window.',
+    demo: 'Demo session: it would open in a new window.',
     async run({ sessionId }) {
       const running = liveSession(sessionId);
       if (running) return [200, await bringForward(running)];
@@ -102,11 +102,11 @@ export const actions = {
       return [200, await openOnce(sessionId, () => resumeSession(entry))];
     },
   },
-  // Continues a session under a new id in a new tmux window (--fork-session). The original is
+  // Continues a session under a new id in a new window (--fork-session). The original is
   // left as it is, so this is safe whether or not it is running.
   '/api/fork': {
     input: inputs.session,
-    demo: 'Demo session: a copy of it would open in a new tmux window.',
+    demo: 'Demo session: a copy of it would open in a new window.',
     async run({ sessionId }) {
       const entry = await pastEntry(sessionId);
       if (!entry) return notFound;
@@ -114,7 +114,7 @@ export const actions = {
     },
   },
   // Remote Control of a live interactive session. When it is on: opens the session's
-  // claude.ai/code page. When it is off and the session is in tmux: types /remote-control into
+  // claude.ai/code page. When it is off and the session is in tmux or cmux: types /remote-control into
   // it, only while it is idle.
   '/api/remote': {
     input: inputs.session,
@@ -169,16 +169,17 @@ export const actions = {
     },
   },
   // Starts a new session in a folder the page was shown: in the background (`claude --bg`), or
-  // in a new tmux window, which Remote Control needs (it is for interactive sessions).
+  // in a new window (cmux, else tmux, else Terminal.app), which Remote Control needs (it is for
+  // interactive sessions).
   '/api/start': {
     input: inputs.start,
     expects: 'Expected JSON with a cwd.',
     demo: 'Demo: a new session would start.',
-    async run({ cwd, prompt, remote, tmux }) {
+    async run({ cwd, prompt, remote, window }) {
       if (!(await knownFolders()).some((folder) => folder.cwd === cwd)) {
         return [400, { ok: false, message: 'Only a folder a session has run in can be used.' }];
       }
-      const result = tmux || remote ? await startInTmux({ cwd, prompt, remote }) : await startBackground({ cwd, prompt });
+      const result = window || remote ? await startInWindow({ cwd, prompt, remote }) : await startBackground({ cwd, prompt });
       await pollOnce();
       return [200, { ok: result.ok, message: result.message }];
     },
