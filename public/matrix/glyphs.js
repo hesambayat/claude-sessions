@@ -232,9 +232,9 @@ export const GLYPHS_SMALL = {
   // Card usage marks: a memory chip with its pins, and a drive with its light.
   '▦': '.#.#. ##### #...# ##### .#.#.',
   '🖴': '##### #...# ##### #..## #####',
-  // Card corner icons (ui/cards.js): Remote Control (an antenna), logs (lines of text).
+  // Card corner icons (ui/cards.js): Remote Control (an antenna), stop (a square).
   '📡': '#.#.# .###. ..#.. ..#.. ..#..',
-  '☰': '#### .... ###. .... ####',
+  '■': '... ### ### ### ...',
 };
 
 // Shown for a character the font has no glyph for. The 5x7 one is a plain hollow box; the

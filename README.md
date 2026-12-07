@@ -194,15 +194,15 @@ process, so the tests run them in Node.
   followed. A folder is walked again only when its stamp (the mtimes of it and its subfolders)
   changes, and at least once a minute to catch files that only grew: about 0.3 ms per poll when
   nothing changed, 7 ms to walk a folder of 80 files and 90 MB.
-- **Click** focuses the terminal that holds that pid. In tmux: `tmux switch-client` to the pane,
+- **Click** (ATTACH, for a background session) focuses the terminal that holds that pid. In tmux: `tmux switch-client` to the pane,
   then the Terminal.app tab of the most recently used tmux client is raised. Outside tmux: the
-  Terminal.app tab with that tty is raised. A second Claude process is never started. A
-  background session that no terminal shows opens in a new tmux window running
+  Terminal.app tab with that tty is raised. A second Claude process is never started. On
+  ATTACH, a background session that no terminal shows opens in a new tmux window running
   `claude attach <id>`, which only connects a view to the running process.
 - **Session id**: every card and search result has a small button with the first block of its
   session id; a press copies the whole id to the clipboard (for `claude --resume <id>` and the
-  like). On a card it sits in the bottom-right corner, left of STOP when there is one.
-- **Stop** (background sessions only): the STOP button in the card's corner asks first, and a
+  like). On a card it sits in the bottom-right corner, left of the card's icons.
+- **Stop** (background sessions only): the stop icon (■) in the card's corner asks first, and a
   second press within 4 seconds runs `claude stop <id>`. The conversation is kept; search finds
   it.
 - **Search** reads every top-level transcript in `~/.claude/projects` once and keeps, in memory,

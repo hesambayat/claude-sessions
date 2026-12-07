@@ -1,5 +1,5 @@
 // The small framed buttons beside a card or a search result: the session id, which copies,
-// and STOP, which acts on its second press.
+// and words or icons, some acting only on their second press.
 
 import { measure } from '../matrix/font.js';
 import { dot, el, setAttribute, setText } from './dom.js';

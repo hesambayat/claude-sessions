@@ -6,7 +6,7 @@ import { measure } from '../matrix/font.js';
 import { boardOrder } from '../view/states.js';
 import { cardView } from '../view/card.js';
 import { post } from './api.js';
-import { copyWidth, idButton, placeCorners, stopWidth, twoPress, wordButton } from './buttons.js';
+import { copyWidth, idButton, placeCorners, wordButton } from './buttons.js';
 import { dot, el, setAttribute, setClass, setHidden, setText } from './dom.js';
 import { showLogs } from './logs.js';
 import { mascotFrame } from './mascots.js';
@@ -68,12 +68,14 @@ function buildCard(sessionId) {
     usage: el('span', 'row usage'),
     where: dot('where', { font: 'small' }),
     seen: dot('seen', { font: 'small' }),
-    stop: el('button', 'corner stop'),
-    stopText: dot('', { font: 'small', inline: '' }, 'STOP'),
     id: idButton('card-id'),
   };
-  parts.stop.type = 'button';
-  parts.stop.append(parts.stopText);
+  // STOP (background sessions): an icon that ends the session on its second press.
+  parts.stop = wordButton('■', 'stop', '', {
+    icon: true,
+    confirm: () => say(`Press the stop button again to end ${card.session.name}. Its conversation is kept.`, { bad: false, mark: '!' }),
+    press: () => stopSession(card),
+  });
   // REMOTE: turns Remote Control on in an interactive session in tmux, on the second press.
   parts.remote = wordButton('📡', 'remote', '', {
     icon: true,
@@ -82,7 +84,7 @@ function buildCard(sessionId) {
       say(`Press the Remote Control button again to type /remote-control into ${card.session.name}. Only while it is idle; a draft in its prompt would be sent with it.`, { bad: false, mark: '!' }),
     press: () => remoteControl(card),
   });
-  slot.append(node, parts.id.button, parts.remote.button, parts.stop);
+  slot.append(node, parts.id.button, parts.remote.button, parts.stop.button);
   parts.meter.setAttribute('scale', '3');
   parts.meter.setAttribute('aria-hidden', 'true'); // the button's label already says the number
   const value = el('span', 'ctx-value');
@@ -104,10 +106,7 @@ function buildCard(sessionId) {
     else if (card.view.canFocus) focusSession(card);
     else say(`No terminal to open: ${card.session.name} has none.`);
   });
-  card.disarmStop = twoPress(parts.stop, parts.stopText, 'STOP', {
-    ask: () => say(`Press STOP again to end ${card.session.name}. Its conversation is kept.`, { bad: false, mark: '!' }),
-    act: () => stopSession(card),
-  });
+  card.disarmStop = parts.stop.disarm;
   cards.set(sessionId, card);
   return card;
 }
@@ -120,8 +119,9 @@ function patchCard(card, session, view) {
   setClass(node, `card ${view.state}`);
   setAttribute(node, 'aria-disabled', String(!view.canFocus && !view.hasLogs));
   setAttribute(node, 'aria-label', view.label);
-  setHidden(parts.stop, !view.stoppable);
-  setAttribute(parts.stop, 'aria-label', `Stop ${session.name}. Press twice: the first press asks.`);
+  setHidden(parts.stop.button, !view.stoppable);
+  setAttribute(parts.stop.button, 'aria-label', `Stop ${session.name}. Press twice: the first press asks.`);
+  parts.stop.button.dataset.hint = `Stop: ends ${session.name}, its conversation is kept · press twice`;
   setHidden(parts.remote.button, !view.remotable);
   parts.remote.button.classList.toggle('on', view.remoteOn);
   parts.remote.button.dataset.hint = view.remoteOn
@@ -135,12 +135,10 @@ function patchCard(card, session, view) {
       : `Turn Remote Control on in ${session.name}: types /remote-control into it, to follow it from claude.ai/code or the Claude app. Press twice: the first press asks.`,
   );
   parts.id.show(session.sessionId, view.shortId, session.name);
-  // STOP sits in the corner, 3 dots in from the card's edge, as wide as SURE? so its second
-  // word moves nothing; the remote icon and then the id button sit 2 dots apart left of it, or
-  // the id in the corner alone.
-  parts.stop.style.width = `calc(var(--u) * ${stopWidth()})`;
+  // The stop icon sits in the corner, 3 dots in from the card's edge; the remote icon and then
+  // the id button sit 2 dots apart left of it, or the id in the corner alone.
   const cornersWidth = placeCorners([
-    ...(view.stoppable ? [{ button: parts.stop, width: stopWidth() }] : []),
+    ...(view.stoppable ? [parts.stop] : []),
     ...(view.remotable ? [parts.remote] : []),
     { button: parts.id.button, width: copyWidth(view.shortId) },
   ]);
