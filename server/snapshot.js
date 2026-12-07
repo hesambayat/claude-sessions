@@ -47,8 +47,31 @@ async function poll() {
 export function pollOnce() {
   polling ??= poll().finally(() => {
     polling = null;
+    if (again) {
+      again = false;
+      pollOnce();
+    }
   });
   return polling;
+}
+
+// A poke (POST /api/poke, sent by a Claude Code hook): a session just changed state, so the page
+// hears of it now rather than at the next poll.
+// Invariant: each poke is followed by a read that starts after it. A read already running may
+// have started before the change, so it is followed by one more. And one more a second later:
+// the hook can fire just before Claude Code records the new state that `claude agents` reports.
+const POKE_RECHECK_MS = 1000;
+let again = false;
+
+function readAfter() {
+  if (polling) again = true;
+  else pollOnce();
+}
+
+export function poke() {
+  if (clients.size === 0) return; // no page open: nobody to tell, and actions read for themselves
+  readAfter();
+  setTimeout(readAfter, POKE_RECHECK_MS);
 }
 
 // Polling costs a CLI start each time, so it only runs while a page is open.

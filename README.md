@@ -257,6 +257,27 @@ percentage once that session's status line has drawn again; without the snippet,
 token count alone. Files of ended sessions stay in `~/.claude-sessions/status` (a few hundred
 bytes each) until deleted by hand.
 
+## Instant updates
+
+The board reads sessions every 3 seconds. A Claude Code hook can tell it the moment a session
+needs you (Notification) or finishes its turn (Stop), so the board and the Mac app's notification
+change at once. Add this to `~/.claude/settings.json` (merge with any `hooks` you have):
+
+```json
+{
+  "hooks": {
+    "Notification": [{ "hooks": [{ "type": "command", "command": "curl -s --max-time 1 -X POST -H 'content-type: application/json' -H 'x-claude-sessions: 1' -d '{}' http://127.0.0.1:4317/api/poke http://127.0.0.1:4319/api/poke >/dev/null 2>&1; exit 0" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "curl -s --max-time 1 -X POST -H 'content-type: application/json' -H 'x-claude-sessions: 1' -d '{}' http://127.0.0.1:4317/api/poke http://127.0.0.1:4319/api/poke >/dev/null 2>&1; exit 0" }] }]
+  }
+}
+```
+
+It tells both servers (`npm start` on 4317 and the Mac app on 4319); one that is not running is
+skipped. It sends no data, gives up after a second, and never fails the hook. Each poke reads
+sessions at once and again a second later (the hook can fire just before Claude Code records the
+new state); pokes that arrive during a read are merged into one more. Without the hook, the
+3-second poll still catches every change.
+
 ## Limits
 
 - Raising a window works for Terminal.app only. In another terminal app, tmux still switches to

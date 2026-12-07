@@ -17,7 +17,7 @@ import { startHealthChecks } from './server/health.js';
 import { isCrossSite, isLocalRequest, isTrustedPost, readJson, sendJson } from './server/http.js';
 import { logsAnswer } from './server/logs.js';
 import { searchAnswer } from './server/search.js';
-import { currentSnapshot, pollOnce, subscribe } from './server/snapshot.js';
+import { currentSnapshot, poke, pollOnce, subscribe } from './server/snapshot.js';
 
 const INDEX_WARM_DELAY_MS = 2000; // after start, once the first page has its sessions
 
@@ -65,6 +65,14 @@ const server = http.createServer(async (req, res) => {
           ? latestFolders(demoPast().map((entry) => ({ cwd: entry.cwd, at: entry.lastAt }))).map(([cwd, lastAt]) => ({ cwd, lastAt }))
           : await knownFolders();
       return sendJson(res, 200, { folders, home: demo !== null ? '/Users/demo' : currentSnapshot().home });
+    }
+
+    // A Claude Code hook says a session changed state (README: Instant updates). Answered at once,
+    // so the hook never waits on a read.
+    if (req.method === 'POST' && pathname === '/api/poke') {
+      if (!isTrustedPost(req)) return sendJson(res, 403, { ok: false, message: 'Forbidden' });
+      poke();
+      return sendJson(res, 202, { ok: true });
     }
 
     const action = req.method === 'POST' && actions[pathname];
